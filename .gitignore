@@ -6,3 +6,6 @@ ai_engine/data/
 frontend/node_modules/
 frontend/dist/
 .venv/
+docs/
+__pycache__/
+*.pyc

@@ -31,8 +31,6 @@ npm run dev
 
 The first API start trains the scikit-learn model if `ai_engine/artifacts/model.joblib` is missing.
 
-Assignment documents for the UCSC Agile submission are in [`docs/`](docs/README.md). Insert real team member names before you submit.
-
 ## What to try
 
 1. Create an account or sign in, then open the dashboard live tracker.
