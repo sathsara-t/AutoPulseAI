@@ -316,9 +316,11 @@ def ping() -> None:
     try:
         client.admin.command("ping")
     except ServerSelectionTimeoutError as exc:
+        target = MONGO_URL.split("@")[-1] if "@" in MONGO_URL else MONGO_URL
         raise RuntimeError(
-            "MongoDB is not running on mongodb://127.0.0.1:27017. "
-            "Start the MongoDB service, then restart the backend."
+            f"Could not connect to MongoDB ({target}). "
+            "Start local MongoDB, or set MONGO_URL to the Atlas connection string "
+            "and allow network access from 0.0.0.0/0."
         ) from exc
 
 

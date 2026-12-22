@@ -14,7 +14,8 @@ import pandas as pd
 from dotenv import load_dotenv
 
 from ai_engine.generate_dataset import HABIT_CODE
-from ai_engine.train_model import METRICS_PATH, MODEL_PATH, ensure_trained
+from ai_engine import train_model
+from ai_engine.train_model import ensure_trained
 
 ROOT = Path(__file__).resolve().parent
 BACKEND_ENV = ROOT.parent / "backend" / ".env"
@@ -35,12 +36,12 @@ CATEGORY_INTERVALS = {
 
 def load_metrics() -> dict[str, Any]:
     ensure_trained()
-    return json.loads(METRICS_PATH.read_text(encoding="utf-8"))
+    return json.loads(train_model.METRICS_PATH.read_text(encoding="utf-8"))
 
 
 def _load_bundle() -> dict[str, Any]:
     ensure_trained()
-    return joblib.load(MODEL_PATH)
+    return joblib.load(train_model.MODEL_PATH)
 
 
 def vehicle_age(year: int) -> int:

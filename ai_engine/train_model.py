@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import tempfile
 from pathlib import Path
 
 import joblib
@@ -12,17 +14,61 @@ from sklearn.metrics import accuracy_score, f1_score
 from sklearn.model_selection import train_test_split
 from sklearn.multioutput import MultiOutputClassifier
 
-from ai_engine.generate_dataset import CATEGORY_COLUMNS, FEATURE_COLUMNS, DATA_PATH, write_dataset
+from ai_engine.generate_dataset import CATEGORY_COLUMNS, FEATURE_COLUMNS, DATA_PATH as BUNDLED_DATA_PATH, write_dataset
 
 ROOT = Path(__file__).resolve().parent
-ARTIFACTS = ROOT / "artifacts"
-MODEL_PATH = ARTIFACTS / "model.joblib"
-METRICS_PATH = ARTIFACTS / "metrics.json"
+BUNDLED_ARTIFACTS = ROOT / "artifacts"
+BUNDLED_MODEL_PATH = BUNDLED_ARTIFACTS / "model.joblib"
+BUNDLED_METRICS_PATH = BUNDLED_ARTIFACTS / "metrics.json"
+
+ARTIFACTS = BUNDLED_ARTIFACTS
+MODEL_PATH = BUNDLED_MODEL_PATH
+METRICS_PATH = BUNDLED_METRICS_PATH
+DATA_PATH = BUNDLED_DATA_PATH
+
+
+def _can_write(directory: Path) -> bool:
+    try:
+        directory.mkdir(parents=True, exist_ok=True)
+        probe = directory / ".write_test"
+        probe.write_text("ok", encoding="utf-8")
+        probe.unlink()
+        return True
+    except OSError:
+        return False
+
+
+def _use_paths(artifacts: Path, data_path: Path) -> None:
+    global ARTIFACTS, MODEL_PATH, METRICS_PATH, DATA_PATH
+    ARTIFACTS = artifacts
+    MODEL_PATH = artifacts / "model.joblib"
+    METRICS_PATH = artifacts / "metrics.json"
+    DATA_PATH = data_path
+
+
+def _runtime_root() -> Path:
+    configured = os.getenv("AUTOPULSE_AI_DIR")
+    if configured:
+        return Path(configured)
+    return Path(tempfile.gettempdir()) / "autopulse-ai"
+
+
+def _ready(model_path: Path, metrics_path: Path, data_path: Path) -> bool:
+    if not (model_path.exists() and metrics_path.exists() and data_path.exists()):
+        return False
+    frame_columns = set(pd.read_csv(data_path, nrows=1).columns)
+    if not set(CATEGORY_COLUMNS).issubset(frame_columns):
+        return False
+    try:
+        bundle = joblib.load(model_path)
+    except Exception:
+        return False
+    return bundle.get("category_names") == CATEGORY_COLUMNS
 
 
 def train(n_rows: int = 1000) -> dict[str, object]:
     if not DATA_PATH.exists():
-        write_dataset(n=n_rows)
+        write_dataset(path=DATA_PATH, n=n_rows)
     frame = pd.read_csv(DATA_PATH)
     features = frame[FEATURE_COLUMNS]
     urgency = frame["urgency"]
@@ -86,13 +132,25 @@ def train(n_rows: int = 1000) -> dict[str, object]:
 
 
 def ensure_trained() -> dict[str, object]:
-    if MODEL_PATH.exists() and METRICS_PATH.exists() and DATA_PATH.exists():
-        frame_columns = set(pd.read_csv(DATA_PATH, nrows=1).columns)
-        if set(CATEGORY_COLUMNS).issubset(frame_columns):
-            bundle = joblib.load(MODEL_PATH)
-            if bundle.get("category_names") == CATEGORY_COLUMNS:
-                return json.loads(METRICS_PATH.read_text(encoding="utf-8"))
-    write_dataset()
+    if _ready(BUNDLED_MODEL_PATH, BUNDLED_METRICS_PATH, BUNDLED_DATA_PATH):
+        _use_paths(BUNDLED_ARTIFACTS, BUNDLED_DATA_PATH)
+        return json.loads(BUNDLED_METRICS_PATH.read_text(encoding="utf-8"))
+
+    runtime_artifacts = ARTIFACTS
+    runtime_data = DATA_PATH
+    if _ready(runtime_artifacts / "model.joblib", runtime_artifacts / "metrics.json", runtime_data):
+        return json.loads((runtime_artifacts / "metrics.json").read_text(encoding="utf-8"))
+
+    if _can_write(ROOT):
+        _use_paths(BUNDLED_ARTIFACTS, BUNDLED_DATA_PATH)
+    else:
+        runtime_root = _runtime_root()
+        _use_paths(runtime_root / "artifacts", runtime_root / "data" / "maintenance_dataset.csv")
+
+    if _ready(MODEL_PATH, METRICS_PATH, DATA_PATH):
+        return json.loads(METRICS_PATH.read_text(encoding="utf-8"))
+
+    write_dataset(path=DATA_PATH)
     return train()
 
 

@@ -29,7 +29,7 @@ npm run dev
 
 3. Start MongoDB Community Server so it is listening on `127.0.0.1:27017`, then open [http://localhost:5173](http://localhost:5173) for the AutoPulse homepage. The `autopulse` database and collections are created automatically. Copy `backend/.env.example` to `backend/.env` if you want Gemini or Ollama; the default `AI_PROVIDER=fallback` keeps the live demo working offline. `start.bat` also tries to start MongoDB for you.
 
-The first API start trains the scikit-learn model if `ai_engine/artifacts/model.joblib` is missing.
+The first API start trains the scikit-learn model if `ai_engine/artifacts/model.joblib` is missing. On Vercel the project folder is read-only, so training writes to a temporary directory when needed.
 
 ## What to try
 
@@ -41,6 +41,6 @@ The first API start trains the scikit-learn model if `ai_engine/artifacts/model.
 ## Hosting
 
 1. Create a free MongoDB Atlas cluster and copy the `mongodb+srv://...` connection string.
-2. Deploy the backend from this repo. On Vercel, use the repo root so `api/index.py` and `ai_engine/` are included. Set `MONGO_URL`, `MONGO_DB=autopulse`, `SECRET_KEY`, `AI_PROVIDER=fallback`, and `CORS_ORIGINS` to the frontend URL.
+2. Deploy the backend from this repo. On Vercel, use the repo root so `api/index.py` and `ai_engine/` are included. Set `MONGO_URL`, `MONGO_DB=autopulse`, `SECRET_KEY`, `AI_PROVIDER=fallback`, and `CORS_ORIGINS` to the frontend URL. In Atlas, allow network access from `0.0.0.0/0`.
 3. Deploy the frontend from the `frontend` folder on Vercel. Set `VITE_API_URL` to the backend URL, with no trailing slash.
 4. Open the frontend URL and sign in. The first backend start seeds the Atlas `autopulse` database.

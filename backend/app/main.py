@@ -30,7 +30,10 @@ settings = get_settings()
 async def lifespan(_app: FastAPI):
     init_db()
     seed_if_needed(store)
-    ensure_trained()
+    try:
+        ensure_trained()
+    except Exception as exc:
+        print(f"AI model setup skipped: {exc}")
     yield
 
 
