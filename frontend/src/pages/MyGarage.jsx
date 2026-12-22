@@ -2,13 +2,15 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../api/client";
 import CarCard from "../components/CarCard";
+import SearchSelect from "../components/SearchSelect";
+import { VEHICLE_MAKES, modelsForMake } from "../data/vehicleCatalog";
 
 const emptyForm = {
   make: "",
   model: "",
-  year: 2020,
+  year: "",
   license_plate: "",
-  current_mileage_km: 0,
+  current_mileage_km: "",
   driving_habit: "mixed",
   last_service_date: "",
   last_service_mileage_km: "",
@@ -79,19 +81,28 @@ export default function MyGarage() {
       {error && <p className="text-sm text-rose-600">{error}</p>}
 
       <form className="card grid gap-3 p-5 md:grid-cols-3" onSubmit={save}>
-        <input
-          className="input"
+        <SearchSelect
           placeholder="Make (e.g. Toyota)"
           value={form.make}
-          onChange={(e) => setForm({ ...form, make: e.target.value })}
+          options={VEHICLE_MAKES}
           required
+          emptyText="No matching make. You can still type it."
+          onChange={(make) =>
+            setForm((current) => ({
+              ...current,
+              make,
+              model: current.make === make ? current.model : "",
+            }))
+          }
         />
-        <input
-          className="input"
-          placeholder="Model (e.g. Aqua)"
+        <SearchSelect
+          placeholder={form.make ? "Model (e.g. Aqua)" : "Select a make first"}
           value={form.model}
-          onChange={(e) => setForm({ ...form, model: e.target.value })}
+          options={modelsForMake(form.make)}
           required
+          disabled={!form.make}
+          emptyText="No matching model. You can still type it."
+          onChange={(model) => setForm((current) => ({ ...current, model }))}
         />
         <input
           className="input"
@@ -100,13 +111,24 @@ export default function MyGarage() {
           onChange={(e) => setForm({ ...form, license_plate: e.target.value })}
           required
         />
-        <input className="input" type="number" value={form.year} onChange={(e) => setForm({ ...form, year: e.target.value })} />
         <input
           className="input"
           type="number"
-          placeholder="Current km"
+          min="1980"
+          max="2100"
+          placeholder="Year (e.g. 2020)"
+          value={form.year}
+          onChange={(e) => setForm({ ...form, year: e.target.value })}
+          required
+        />
+        <input
+          className="input"
+          type="number"
+          min="0"
+          placeholder="Current km (e.g. 45000)"
           value={form.current_mileage_km}
           onChange={(e) => setForm({ ...form, current_mileage_km: e.target.value })}
+          required
         />
         <select className="input" value={form.driving_habit} onChange={(e) => setForm({ ...form, driving_habit: e.target.value })}>
           <option value="city">City</option>
@@ -173,7 +195,14 @@ export default function MyGarage() {
             <p className="mt-1 text-sm text-mist">
               Saving a new reading runs a fresh predictive maintenance check.
             </p>
-            <input className="input mt-4" type="number" value={mileage} onChange={(e) => setMileage(e.target.value)} />
+            <input
+              className="input mt-4"
+              type="number"
+              min="0"
+              placeholder="Current km (e.g. 45000)"
+              value={mileage}
+              onChange={(e) => setMileage(e.target.value)}
+            />
             <div className="mt-4 flex gap-2">
               <button className="btn-primary">Save and check</button>
               <button type="button" className="btn-ghost" onClick={() => setMileageVehicle(null)}>
