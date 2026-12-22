@@ -1,0 +1,88 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100vh;
+  max-width: 100%;
+  overflow-x: hidden;
+  background: #f8fafc;
+  color: #0f172a;
+  font-family: Outfit, ui-sans-serif, system-ui, sans-serif;
+}
+
+.leaflet-container {
+  width: 100%;
+  height: 100%;
+  border-radius: 1rem;
+  background: #e2e8f0;
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-line bg-white shadow-glow;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition;
+  }
+
+  .btn-primary {
+    @apply btn bg-amber text-carbon hover:bg-amber-400;
+  }
+
+  .btn-ghost {
+    @apply btn border border-line bg-white text-slate-700 hover:border-amber;
+  }
+
+  .input {
+    @apply w-full rounded-xl border border-line bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-amber;
+  }
+
+  .badge {
+    @apply inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold;
+  }
+}
+
+@keyframes tracker-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.tracker-line {
+  transform-origin: left center;
+  animation: tracker-fill 0.7s ease-out both;
+}
+
+@keyframes live-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+}
+
+.live-dot {
+  animation: live-pulse 1.6s ease-in-out infinite;
+}
+
+.home-grid {
+  background-image:
+    radial-gradient(circle at 12% 18%, rgba(245, 158, 11, 0.16), transparent 28%),
+    radial-gradient(circle at 88% 8%, rgba(16, 185, 129, 0.12), transparent 24%),
+    linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
+}

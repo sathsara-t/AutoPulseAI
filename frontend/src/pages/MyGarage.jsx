@@ -1,0 +1,188 @@
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import api from "../api/client";
+import CarCard from "../components/CarCard";
+
+const emptyForm = {
+  make: "",
+  model: "",
+  year: 2020,
+  license_plate: "",
+  current_mileage_km: 0,
+  driving_habit: "mixed",
+  last_service_date: "",
+  last_service_mileage_km: "",
+  service_history_notes: "",
+};
+
+export default function MyGarage() {
+  const navigate = useNavigate();
+  const [vehicles, setVehicles] = useState([]);
+  const [form, setForm] = useState(emptyForm);
+  const [editing, setEditing] = useState(null);
+  const [mileageVehicle, setMileageVehicle] = useState(null);
+  const [mileage, setMileage] = useState("");
+  const [error, setError] = useState("");
+
+  const load = async () => {
+    const { data } = await api.get("/vehicles");
+    setVehicles(data);
+  };
+
+  useEffect(() => {
+    load().catch(() => setError("Could not load garage"));
+  }, []);
+
+  const save = async (event) => {
+    event.preventDefault();
+    setError("");
+    const payload = {
+      ...form,
+      year: Number(form.year),
+      current_mileage_km: Number(form.current_mileage_km),
+      last_service_mileage_km: form.last_service_mileage_km === "" ? null : Number(form.last_service_mileage_km),
+      last_service_date: form.last_service_date || null,
+    };
+    try {
+      if (editing) {
+        await api.put(`/vehicles/${editing.id}`, payload);
+      } else {
+        await api.post("/vehicles", payload);
+      }
+      setForm(emptyForm);
+      setEditing(null);
+      await load();
+    } catch (err) {
+      setError(err.response?.data?.detail || "Could not save vehicle");
+    }
+  };
+
+  const updateMileage = async (event) => {
+    event.preventDefault();
+    try {
+      await api.patch(`/vehicles/${mileageVehicle.id}/mileage`, {
+        current_mileage_km: Number(mileage),
+      });
+      setMileageVehicle(null);
+      await load();
+    } catch (err) {
+      setError(err.response?.data?.detail || "Could not update mileage");
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <p className="text-xs uppercase tracking-[0.22em] text-amber">My Garage</p>
+        <h1 className="font-display text-4xl text-carbon">Manage your vehicles</h1>
+      </div>
+      {error && <p className="text-sm text-rose-600">{error}</p>}
+
+      <form className="card grid gap-3 p-5 md:grid-cols-3" onSubmit={save}>
+        <input
+          className="input"
+          placeholder="Make (e.g. Toyota)"
+          value={form.make}
+          onChange={(e) => setForm({ ...form, make: e.target.value })}
+          required
+        />
+        <input
+          className="input"
+          placeholder="Model (e.g. Aqua)"
+          value={form.model}
+          onChange={(e) => setForm({ ...form, model: e.target.value })}
+          required
+        />
+        <input
+          className="input"
+          placeholder="License plate"
+          value={form.license_plate}
+          onChange={(e) => setForm({ ...form, license_plate: e.target.value })}
+          required
+        />
+        <input className="input" type="number" value={form.year} onChange={(e) => setForm({ ...form, year: e.target.value })} />
+        <input
+          className="input"
+          type="number"
+          placeholder="Current km"
+          value={form.current_mileage_km}
+          onChange={(e) => setForm({ ...form, current_mileage_km: e.target.value })}
+        />
+        <select className="input" value={form.driving_habit} onChange={(e) => setForm({ ...form, driving_habit: e.target.value })}>
+          <option value="city">City</option>
+          <option value="highway">Highway</option>
+          <option value="mixed">Mixed</option>
+        </select>
+        <input
+          className="input"
+          type="date"
+          value={form.last_service_date}
+          onChange={(e) => setForm({ ...form, last_service_date: e.target.value })}
+        />
+        <input
+          className="input"
+          type="number"
+          placeholder="Last service km"
+          value={form.last_service_mileage_km}
+          onChange={(e) => setForm({ ...form, last_service_mileage_km: e.target.value })}
+        />
+        <input
+          className="input md:col-span-3"
+          placeholder="Service history notes"
+          value={form.service_history_notes}
+          onChange={(e) => setForm({ ...form, service_history_notes: e.target.value })}
+        />
+        <button className="btn-primary md:col-span-3">{editing ? "Save changes" : "Add vehicle"}</button>
+      </form>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        {vehicles.map((vehicle) => (
+          <CarCard
+            key={vehicle.id}
+            vehicle={vehicle}
+            onAnalyze={(item) => navigate(`/ai?vehicle=${item.id}`)}
+            onMileage={(item) => {
+              setMileageVehicle(item);
+              setMileage(String(item.current_mileage_km));
+            }}
+            onEdit={(item) => {
+              setEditing(item);
+              setForm({
+                ...item,
+                last_service_date: item.last_service_date || "",
+                last_service_mileage_km: item.last_service_mileage_km ?? "",
+                service_history_notes: item.service_history_notes || "",
+              });
+            }}
+            onDelete={async (item) => {
+              try {
+                await api.delete(`/vehicles/${item.id}`);
+                await load();
+              } catch (err) {
+                setError(err.response?.data?.detail || "Could not delete vehicle");
+              }
+            }}
+          />
+        ))}
+      </div>
+
+      {mileageVehicle && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 p-4">
+          <form className="card w-full max-w-md p-6" onSubmit={updateMileage}>
+            <h2 className="font-display text-2xl">Update mileage</h2>
+            <p className="mt-1 text-sm text-mist">
+              Saving a new reading runs a fresh predictive maintenance check.
+            </p>
+            <input className="input mt-4" type="number" value={mileage} onChange={(e) => setMileage(e.target.value)} />
+            <div className="mt-4 flex gap-2">
+              <button className="btn-primary">Save and check</button>
+              <button type="button" className="btn-ghost" onClick={() => setMileageVehicle(null)}>
+                Cancel
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}
