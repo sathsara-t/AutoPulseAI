@@ -43,6 +43,7 @@ origins = [item.strip() for item in settings.cors_origins.split(",") if item.str
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins or ["http://localhost:5173"],
+    allow_origin_regex=r"https://([a-z0-9-]+\.)*vercel\.app",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -57,6 +58,16 @@ app.include_router(ai.router)
 app.include_router(notifications.router)
 app.include_router(admin.router)
 app.include_router(demo.router)
+
+
+@app.get("/")
+def root() -> dict[str, str]:
+    return {
+        "status": "ok",
+        "service": "AutoPulse AI",
+        "health": "/api/health",
+        "docs": "/docs",
+    }
 
 
 @app.get("/api/health")

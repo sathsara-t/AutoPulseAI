@@ -42,5 +42,5 @@ The first API start trains the scikit-learn model if `ai_engine/artifacts/model.
 
 1. Create a free MongoDB Atlas cluster and copy the `mongodb+srv://...` connection string.
 2. Deploy the backend from this repo. On Vercel, use the repo root so `api/index.py` and `ai_engine/` are included. Set `MONGO_URL`, `MONGO_DB=autopulse`, `SECRET_KEY`, `AI_PROVIDER=fallback`, and `CORS_ORIGINS` to the frontend URL. In Atlas, allow network access from `0.0.0.0/0`.
-3. Deploy the frontend from the `frontend` folder on Vercel. Set `VITE_API_URL` to the backend URL, with no trailing slash.
-4. Open the frontend URL and sign in. The first backend start seeds the Atlas `autopulse` database.
+3. Deploy the frontend as a second Vercel project. Set **Root Directory** to `frontend`. `frontend/.env.production` already points `VITE_API_URL` at `https://autopulse-api.vercel.app`. You can also set that same value in the frontend project's Environment Variables.
+4. Open the frontend URL from the frontend Vercel project, not the backend URL. The backend URL is the API. Sign in after the frontend deploy finishes. The first backend start seeds the Atlas `autopulse` database.
