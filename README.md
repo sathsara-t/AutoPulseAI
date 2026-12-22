@@ -37,3 +37,10 @@ The first API start trains the scikit-learn model if `ai_engine/artifacts/model.
 2. Run AI Advisor on the Aqua (high urgency, brake/hybrid alerts) and the Civic (low/routine).
 3. Book a service from the map, using GPS or **Use Colombo City Center**.
 4. Sign in as Admin with `admin@autopulse.lk` / `admin123` and change a booking status; the customer dashboard updates over WebSocket without a refresh.
+
+## Hosting
+
+1. Create a free MongoDB Atlas cluster and copy the `mongodb+srv://...` connection string.
+2. Deploy the backend from this repo. On Vercel, use the repo root so `api/index.py` and `ai_engine/` are included. Set `MONGO_URL`, `MONGO_DB=autopulse`, `SECRET_KEY`, `AI_PROVIDER=fallback`, and `CORS_ORIGINS` to the frontend URL.
+3. Deploy the frontend from the `frontend` folder on Vercel. Set `VITE_API_URL` to the backend URL, with no trailing slash.
+4. Open the frontend URL and sign in. The first backend start seeds the Atlas `autopulse` database.

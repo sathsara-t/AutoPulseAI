@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
-import api from "../api/client";
+import api, { websocketUrl } from "../api/client";
 import { useAuth } from "./AuthContext";
 
 const NotificationContext = createContext(null);
@@ -27,21 +27,35 @@ export function NotificationProvider({ children }) {
 
   useEffect(() => {
     if (!user || !token) return undefined;
-    const protocol = window.location.protocol === "https:" ? "wss" : "ws";
-    const socket = new WebSocket(
-      `${protocol}://${window.location.host}/ws/${user.id}?token=${encodeURIComponent(token)}`
-    );
-    socket.onmessage = (event) => {
-      const payload = JSON.parse(event.data);
-      if (payload.notification) {
-        setItems((current) => [payload.notification, ...current.filter((item) => item.id !== payload.notification.id)]);
-        setToast(payload.notification);
-      }
-      if (payload.event === "status_update") {
-        setLiveStatus({ bookingId: payload.booking_id, status: payload.status, at: Date.now() });
-      }
+    let socket;
+    let closed = false;
+    let retryTimer;
+
+    const connect = () => {
+      socket = new WebSocket(websocketUrl(user.id, token));
+      socket.onmessage = (event) => {
+        const payload = JSON.parse(event.data);
+        if (payload.notification) {
+          setItems((current) => [payload.notification, ...current.filter((item) => item.id !== payload.notification.id)]);
+          setToast(payload.notification);
+        }
+        if (payload.event === "status_update") {
+          setLiveStatus({ bookingId: payload.booking_id, status: payload.status, at: Date.now() });
+        }
+      };
+      socket.onclose = () => {
+        if (!closed) {
+          retryTimer = setTimeout(connect, 2500);
+        }
+      };
     };
-    return () => socket.close();
+
+    connect();
+    return () => {
+      closed = true;
+      clearTimeout(retryTimer);
+      socket?.close();
+    };
   }, [user, token]);
 
   useEffect(() => {
