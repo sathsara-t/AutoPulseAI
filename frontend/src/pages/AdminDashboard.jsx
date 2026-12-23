@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import api from "../api/client";
+import StatusBadge from "../components/StatusBadge";
 import { useNotifications } from "../context/NotificationContext";
 import { bookingServiceNames } from "../utils/booking";
 import { formatLabel } from "../utils/labels";
@@ -104,17 +105,20 @@ export default function AdminDashboard() {
                   <td>{bookingServiceNames(booking)}</td>
                   <td>{booking.center?.name}</td>
                   <td>
-                    <select
-                      className="input min-w-40"
-                      value={booking.status}
-                      onChange={(e) => updateStatus(booking.id, e.target.value)}
-                    >
-                      {STATUSES.map((status) => (
-                        <option key={status} value={status}>
-                          {formatLabel(status)}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="flex min-w-48 flex-col items-start gap-2 py-2">
+                      <StatusBadge status={booking.status} />
+                      <select
+                        className="input min-w-40"
+                        value={booking.status}
+                        onChange={(e) => updateStatus(booking.id, e.target.value)}
+                      >
+                        {STATUSES.map((status) => (
+                          <option key={status} value={status}>
+                            {formatLabel(status)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </td>
                 </tr>
               ))}

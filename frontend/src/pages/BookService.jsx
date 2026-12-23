@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { X } from "lucide-react";
 import api from "../api/client";
 import ServiceMap from "../components/ServiceMap";
 import { apiErrorMessage, bookingServiceNames, localISODate } from "../utils/booking";
@@ -95,6 +96,20 @@ export default function BookService() {
   }, []);
 
   useEffect(() => {
+    if (!confirmed) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") setConfirmed(null);
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [confirmed]);
+
+  useEffect(() => {
     if (!form.center_id || !form.scheduled_date) return;
     api
       .get("/bookings/available-slots", {
@@ -158,47 +173,68 @@ export default function BookService() {
       </div>
 
       {confirmed && (
-        <section className="card border-live/40 bg-emerald-50 p-6">
-          <p className="text-xs uppercase tracking-[0.22em] text-live">Booking confirmed</p>
-          <h2 className="mt-2 font-display text-3xl text-carbon">Your service is booked</h2>
-          <p className="mt-2 text-sm text-slate-600">
-            Booking #{confirmed.id} is confirmed. A summary is saved below and on your dashboard.
-          </p>
-          <dl className="mt-4 grid gap-3 text-sm md:grid-cols-2">
-            <div>
-              <dt className="text-mist">Vehicle</dt>
-              <dd className="font-medium text-carbon">
-                {confirmed.vehicle?.make} {confirmed.vehicle?.model} · {confirmed.license_plate}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-mist">Center</dt>
-              <dd className="font-medium text-carbon">{confirmed.center?.name}</dd>
-            </div>
-            <div>
-              <dt className="text-mist">When</dt>
-              <dd className="font-medium text-carbon">
-                {confirmed.scheduled_date} · {confirmed.time_slot}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-mist">Total</dt>
-              <dd className="font-medium text-carbon">LKR {Number(confirmed.total_price).toLocaleString()}</dd>
-            </div>
-            <div className="md:col-span-2">
-              <dt className="text-mist">Services</dt>
-              <dd className="font-medium text-carbon">{bookingServiceNames(confirmed)}</dd>
-            </div>
-          </dl>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <Link className="btn-primary" to="/dashboard">
-              View booking summary
-            </Link>
-            <button className="btn-ghost" type="button" onClick={() => setConfirmed(null)}>
-              Book another service
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-carbon/50 p-4"
+          onClick={() => setConfirmed(null)}
+        >
+          <section
+            className="card relative w-full max-w-lg border-live/40 bg-white p-6"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="booking-confirmed-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              className="absolute right-4 top-4 rounded-lg p-1 text-mist hover:bg-slate-100 hover:text-carbon"
+              type="button"
+              aria-label="Close confirmation"
+              onClick={() => setConfirmed(null)}
+            >
+              <X size={18} />
             </button>
-          </div>
-        </section>
+            <p className="text-xs uppercase tracking-[0.22em] text-live">Booking confirmed</p>
+            <h2 id="booking-confirmed-title" className="mt-2 font-display text-3xl text-carbon">
+              Your service is booked
+            </h2>
+            <p className="mt-2 text-sm text-slate-600">
+              Booking #{confirmed.id} is confirmed. A summary is saved on your dashboard.
+            </p>
+            <dl className="mt-4 grid gap-3 text-sm md:grid-cols-2">
+              <div>
+                <dt className="text-mist">Vehicle</dt>
+                <dd className="font-medium text-carbon">
+                  {confirmed.vehicle?.make} {confirmed.vehicle?.model} · {confirmed.license_plate}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-mist">Center</dt>
+                <dd className="font-medium text-carbon">{confirmed.center?.name}</dd>
+              </div>
+              <div>
+                <dt className="text-mist">When</dt>
+                <dd className="font-medium text-carbon">
+                  {confirmed.scheduled_date} · {confirmed.time_slot}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-mist">Total</dt>
+                <dd className="font-medium text-carbon">LKR {Number(confirmed.total_price).toLocaleString()}</dd>
+              </div>
+              <div className="md:col-span-2">
+                <dt className="text-mist">Services</dt>
+                <dd className="font-medium text-carbon">{bookingServiceNames(confirmed)}</dd>
+              </div>
+            </dl>
+            <div className="mt-5 flex flex-wrap gap-2">
+              <Link className="btn-primary" to="/dashboard">
+                View booking summary
+              </Link>
+              <button className="btn-ghost" type="button" onClick={() => setConfirmed(null)}>
+                Book another service
+              </button>
+            </div>
+          </section>
+        </div>
       )}
 
       <div className="flex flex-wrap gap-2">

@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../api/client";
+import StatusBadge from "../components/StatusBadge";
 import StatusStepper from "../components/StatusStepper";
 import { useNotifications } from "../context/NotificationContext";
-import { formatLabel } from "../utils/labels";
 import { bookingServiceNames } from "../utils/booking";
 
 export default function CustomerDashboard() {
@@ -81,7 +81,7 @@ export default function CustomerDashboard() {
                 {active.vehicle?.make} {active.vehicle?.model} · {bookingServiceNames(active)} · {active.center?.name}
               </p>
             </div>
-            <span className="badge bg-emerald-50 text-live">{formatLabel(active.status)}</span>
+            <StatusBadge status={active.status} />
           </div>
           <StatusStepper status={active.status} />
         </section>
@@ -105,7 +105,7 @@ export default function CustomerDashboard() {
                   </p>
                 </div>
                 <div className="text-right">
-                  <span className="badge bg-amber/15 text-amber-700">{formatLabel(booking.status)}</span>
+                  <StatusBadge status={booking.status} />
                   <p className="mt-2 text-sm font-medium text-carbon">
                     LKR {Number(booking.total_price).toLocaleString()}
                   </p>

@@ -35,16 +35,26 @@ export default function NotificationBell() {
           <div className="max-h-80 space-y-2 overflow-auto">
             {items.length === 0 && <p className="text-sm text-mist">No notifications yet.</p>}
             {items.map((item) => (
-              <button
+              <article
                 key={item.id}
-                className={`w-full rounded-xl border px-3 py-2 text-left ${
+                className={`rounded-xl border px-3 py-2 ${
                   item.is_read ? "border-line text-mist" : "border-amber/40 bg-amber/10"
                 }`}
-                onClick={() => markRead(item.id)}
               >
                 <p className="text-sm font-medium text-carbon">{item.title}</p>
                 <p className="text-xs text-mist">{item.message}</p>
-              </button>
+                {item.is_read ? (
+                  <p className="mt-2 text-[11px] font-medium uppercase tracking-wide text-mist">Read</p>
+                ) : (
+                  <button
+                    className="mt-2 text-xs font-semibold text-amber"
+                    type="button"
+                    onClick={() => markRead(item.id)}
+                  >
+                    Mark as read
+                  </button>
+                )}
+              </article>
             ))}
           </div>
         </div>
