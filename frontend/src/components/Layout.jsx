@@ -4,6 +4,7 @@ import { useAuth } from "../context/AuthContext";
 import { useNotifications } from "../context/NotificationContext";
 import Logo from "./Logo";
 import NotificationBell from "./NotificationBell";
+import ThemeToggle from "./ThemeToggle";
 
 const customerLinks = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -21,7 +22,7 @@ export default function Layout() {
   return (
     <div className="min-h-screen bg-canvas md:flex">
       <aside className="hidden w-64 shrink-0 flex-col bg-carbon px-5 py-6 text-white md:flex">
-        <Logo to="/" light />
+        <Logo to="/" light stacked />
         <nav className="mt-8 flex flex-1 flex-col gap-2">
           {links.map((link) => {
             const Icon = link.icon;
@@ -45,13 +46,14 @@ export default function Layout() {
       </aside>
 
       <div className="flex min-h-screen min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 border-b border-line bg-white/90 backdrop-blur">
+        <header className="sticky top-0 z-20 border-b border-line bg-panel/90 backdrop-blur">
           <div className="flex items-center justify-between gap-4 px-4 py-4 md:px-8">
             <div className="md:hidden">
               <Logo to="/" compact />
             </div>
             <p className="hidden text-sm text-mist md:block">Precision workshop dashboard</p>
             <div className="flex items-center gap-2">
+              <ThemeToggle />
               <NotificationBell />
               <button
                 className="btn-ghost px-3"
@@ -84,8 +86,8 @@ export default function Layout() {
       </div>
 
       {toast && (
-        <div className="fixed bottom-5 right-5 z-40 max-w-sm rounded-2xl border border-amber/40 bg-white px-4 py-3 shadow-glow">
-          <p className="text-sm font-semibold text-carbon">{toast.title}</p>
+        <div className="fixed bottom-5 right-5 z-40 max-w-sm rounded-2xl border border-amber/40 bg-panel px-4 py-3 shadow-glow">
+          <p className="text-sm font-semibold text-fg">{toast.title}</p>
           <p className="text-xs text-mist">{toast.message}</p>
         </div>
       )}

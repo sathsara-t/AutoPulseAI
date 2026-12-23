@@ -46,7 +46,7 @@ export default function CustomerDashboard() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs uppercase tracking-[0.22em] text-amber">Customer dashboard</p>
-          <h1 className="font-display text-4xl text-carbon">Your service pulse</h1>
+          <h1 className="font-display text-4xl text-fg">Your service pulse</h1>
         </div>
         <Link className="btn-primary" to="/book">
           Book a service
@@ -56,17 +56,17 @@ export default function CustomerDashboard() {
       <div className="grid gap-4 md:grid-cols-3">
         <div className="card p-5">
           <p className="text-sm text-mist">Vehicles</p>
-          <p className="mt-2 font-display text-4xl text-carbon">{vehicles.length}</p>
+          <p className="mt-2 font-display text-4xl text-fg">{vehicles.length}</p>
         </div>
         <div className="card p-5">
           <p className="text-sm text-mist">Open bookings</p>
-          <p className="mt-2 font-display text-4xl text-carbon">
+          <p className="mt-2 font-display text-4xl text-fg">
             {bookings.filter((item) => !["completed", "cancelled"].includes(item.status)).length}
           </p>
         </div>
         <div className="card p-5">
           <p className="text-sm text-mist">Next appointment</p>
-          <p className="mt-2 text-lg text-carbon">
+          <p className="mt-2 text-lg text-fg">
             {active ? `${active.scheduled_date} · ${active.time_slot}` : "None scheduled"}
           </p>
         </div>
@@ -76,7 +76,7 @@ export default function CustomerDashboard() {
         <section className="card p-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="font-display text-2xl text-carbon">Live service progress</h2>
+              <h2 className="font-display text-2xl text-fg">Live service progress</h2>
               <p className="text-sm text-mist">
                 {active.vehicle?.make} {active.vehicle?.model} · {bookingServiceNames(active)} · {active.center?.name}
               </p>
@@ -88,7 +88,7 @@ export default function CustomerDashboard() {
       )}
 
       <section className="card p-6">
-        <h2 className="font-display text-2xl text-carbon">Booking summaries</h2>
+        <h2 className="font-display text-2xl text-fg">Booking summaries</h2>
         <div className="mt-4 space-y-3">
           {bookings.length === 0 && <p className="text-sm text-mist">No bookings yet.</p>}
           {bookings.map((booking) => (
@@ -96,7 +96,7 @@ export default function CustomerDashboard() {
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="text-xs uppercase tracking-[0.18em] text-amber">Booking #{booking.id}</p>
-                  <p className="mt-1 font-semibold text-carbon">{bookingServiceNames(booking)}</p>
+                  <p className="mt-1 font-semibold text-fg">{bookingServiceNames(booking)}</p>
                   <p className="text-sm text-mist">
                     {booking.vehicle?.make} {booking.vehicle?.model} · {booking.license_plate}
                   </p>
@@ -106,7 +106,7 @@ export default function CustomerDashboard() {
                 </div>
                 <div className="text-right">
                   <StatusBadge status={booking.status} />
-                  <p className="mt-2 text-sm font-medium text-carbon">
+                  <p className="mt-2 text-sm font-medium text-fg">
                     LKR {Number(booking.total_price).toLocaleString()}
                   </p>
                 </div>
@@ -120,7 +120,7 @@ export default function CustomerDashboard() {
         {vehicles.map((vehicle) => (
           <article key={vehicle.id} className="card p-5">
             <p className="text-xs text-amber">{vehicle.license_plate}</p>
-            <h3 className="font-display text-2xl text-carbon">
+            <h3 className="font-display text-2xl text-fg">
               {vehicle.make} {vehicle.model}
             </h3>
             <p className="text-sm text-mist">{vehicle.current_mileage_km.toLocaleString()} km</p>

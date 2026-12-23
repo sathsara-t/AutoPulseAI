@@ -1,25 +1,21 @@
 import { Link } from "react-router-dom";
+import { useTheme } from "../context/ThemeContext";
 
-export default function Logo({ to = "/", light = false, compact = false }) {
-  const title = light ? "text-white" : "text-carbon";
-  const subtitle = light ? "text-slate-400" : "text-mist";
+export default function Logo({ to = "/", light = false, compact = false, stacked = false }) {
+  const { isDark } = useTheme();
+  const onDark = light || isDark;
+  const title = onDark ? "text-white" : "text-fg";
+  const subtitle = onDark ? "text-slate-400" : "text-mist";
 
   return (
-    <Link to={to} className="inline-flex items-center gap-3">
-      <svg viewBox="0 0 64 64" className={compact ? "h-9 w-9" : "h-11 w-11"} aria-hidden="true">
-        <rect width="64" height="64" rx="16" fill={light ? "#F59E0B" : "#0F172A"} />
-        <path
-          d="M12 36h8l4-12 6 20 5-14 4 6h13"
-          stroke={light ? "#0F172A" : "#F59E0B"}
-          strokeWidth="3.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          fill="none"
-        />
-        <circle cx="46" cy="36" r="3.5" fill="#10B981" />
-      </svg>
+    <Link to={to} className={stacked ? "flex flex-col items-start gap-3" : "inline-flex items-center gap-3"}>
+      <img
+        src={onDark ? "/logo-dark.png" : "/logo-light.png"}
+        alt=""
+        className={compact ? "h-8 w-auto" : stacked ? "h-10 w-auto" : "h-9 w-auto"}
+      />
       <span>
-        <span className={`block font-display leading-none ${compact ? "text-xl" : "text-2xl"} ${title}`}>
+        <span className={`block whitespace-nowrap font-display leading-none ${compact ? "text-lg sm:text-xl" : "text-2xl"} ${title}`}>
           AutoPulse <span className="text-amber">AI</span>
         </span>
         {!compact && <span className={`mt-1 block text-xs ${subtitle}`}>Smart car service booking</span>}

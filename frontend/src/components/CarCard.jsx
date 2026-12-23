@@ -6,16 +6,16 @@ export default function CarCard({ vehicle, onEdit, onMileage, onDelete, onAnalyz
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs uppercase tracking-[0.2em] text-amber">{vehicle.license_plate}</p>
-          <h3 className="mt-1 font-display text-2xl text-carbon">
+          <h3 className="mt-1 font-display text-2xl text-fg">
             {vehicle.make} {vehicle.model}
           </h3>
           <p className="text-sm text-mist">
             {vehicle.year} · {vehicle.driving_habit} driving
           </p>
         </div>
-        <span className="badge bg-amber/15 text-amber-700">{vehicle.current_mileage_km.toLocaleString()} km</span>
+        <span className="badge bg-amber/15 text-amber-700 dark:text-amber-400">{vehicle.current_mileage_km.toLocaleString()} km</span>
       </div>
-      <p className="mt-4 min-h-12 text-sm text-slate-600">
+      <p className="mt-4 min-h-12 text-sm text-mist">
         {vehicle.service_history_notes || "No service notes yet."}
       </p>
       <div className="mt-5 flex flex-wrap gap-2">

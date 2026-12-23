@@ -25,7 +25,7 @@ export default function NotificationBell() {
         )}
       </button>
       {open && (
-        <div className="absolute right-0 z-30 mt-2 w-80 rounded-2xl border border-line bg-white p-3 shadow-glow">
+        <div className="absolute right-0 z-30 mt-2 w-80 rounded-2xl border border-line bg-panel p-3 shadow-glow">
           <div className="mb-2 flex items-center justify-between">
             <p className="text-sm font-semibold">Notifications</p>
             <button className="text-xs text-amber" onClick={markAllRead}>
@@ -41,7 +41,7 @@ export default function NotificationBell() {
                   item.is_read ? "border-line text-mist" : "border-amber/40 bg-amber/10"
                 }`}
               >
-                <p className="text-sm font-medium text-carbon">{item.title}</p>
+                <p className="text-sm font-medium text-fg">{item.title}</p>
                 <p className="text-xs text-mist">{item.message}</p>
                 {item.is_read ? (
                   <p className="mt-2 text-[11px] font-medium uppercase tracking-wide text-mist">Read</p>

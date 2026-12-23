@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Logo from "../components/Logo";
+import ThemeToggle from "../components/ThemeToggle";
 import { useAuth } from "../context/AuthContext";
 
 export default function Register() {
@@ -45,10 +46,13 @@ export default function Register() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-canvas px-4">
+    <div className="relative flex min-h-screen items-center justify-center bg-canvas px-4">
+      <div className="absolute right-4 top-4">
+        <ThemeToggle />
+      </div>
       <form className="card w-full max-w-md p-8" onSubmit={onSubmit}>
         <Logo compact />
-        <h1 className="mt-6 font-display text-4xl text-carbon">Create account</h1>
+        <h1 className="mt-6 font-display text-4xl text-fg">Create account</h1>
         <p className="mt-2 text-sm text-mist">Register to save vehicles, book services, and track workshop progress.</p>
         <label className="mt-4 block text-sm">
           Full name

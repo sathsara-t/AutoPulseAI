@@ -76,7 +76,7 @@ export default function MyGarage() {
     <div className="space-y-6">
       <div>
         <p className="text-xs uppercase tracking-[0.22em] text-amber">My Garage</p>
-        <h1 className="font-display text-4xl text-carbon">Manage your vehicles</h1>
+        <h1 className="font-display text-4xl text-fg">Manage your vehicles</h1>
       </div>
       {error && <p className="text-sm text-rose-600">{error}</p>}
 

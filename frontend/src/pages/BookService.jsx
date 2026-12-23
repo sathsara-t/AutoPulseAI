@@ -169,7 +169,7 @@ export default function BookService() {
     <div className="space-y-6">
       <div>
         <p className="text-xs uppercase tracking-[0.22em] text-amber">Book service</p>
-        <h1 className="font-display text-4xl text-carbon">Nearby centers and live slots</h1>
+        <h1 className="font-display text-4xl text-fg">Nearby centers and live slots</h1>
       </div>
 
       {confirmed && (
@@ -178,14 +178,14 @@ export default function BookService() {
           onClick={() => setConfirmed(null)}
         >
           <section
-            className="card relative w-full max-w-lg border-live/40 bg-white p-6"
+            className="card relative w-full max-w-lg border-live/40 bg-panel p-6"
             role="dialog"
             aria-modal="true"
             aria-labelledby="booking-confirmed-title"
             onClick={(event) => event.stopPropagation()}
           >
             <button
-              className="absolute right-4 top-4 rounded-lg p-1 text-mist hover:bg-slate-100 hover:text-carbon"
+              className="absolute right-4 top-4 rounded-lg p-1 text-mist hover:bg-track hover:text-fg"
               type="button"
               aria-label="Close confirmation"
               onClick={() => setConfirmed(null)}
@@ -193,36 +193,36 @@ export default function BookService() {
               <X size={18} />
             </button>
             <p className="text-xs uppercase tracking-[0.22em] text-live">Booking confirmed</p>
-            <h2 id="booking-confirmed-title" className="mt-2 font-display text-3xl text-carbon">
+            <h2 id="booking-confirmed-title" className="mt-2 font-display text-3xl text-fg">
               Your service is booked
             </h2>
-            <p className="mt-2 text-sm text-slate-600">
+            <p className="mt-2 text-sm text-mist">
               Booking #{confirmed.id} is confirmed. A summary is saved on your dashboard.
             </p>
             <dl className="mt-4 grid gap-3 text-sm md:grid-cols-2">
               <div>
                 <dt className="text-mist">Vehicle</dt>
-                <dd className="font-medium text-carbon">
+                <dd className="font-medium text-fg">
                   {confirmed.vehicle?.make} {confirmed.vehicle?.model} · {confirmed.license_plate}
                 </dd>
               </div>
               <div>
                 <dt className="text-mist">Center</dt>
-                <dd className="font-medium text-carbon">{confirmed.center?.name}</dd>
+                <dd className="font-medium text-fg">{confirmed.center?.name}</dd>
               </div>
               <div>
                 <dt className="text-mist">When</dt>
-                <dd className="font-medium text-carbon">
+                <dd className="font-medium text-fg">
                   {confirmed.scheduled_date} · {confirmed.time_slot}
                 </dd>
               </div>
               <div>
                 <dt className="text-mist">Total</dt>
-                <dd className="font-medium text-carbon">LKR {Number(confirmed.total_price).toLocaleString()}</dd>
+                <dd className="font-medium text-fg">LKR {Number(confirmed.total_price).toLocaleString()}</dd>
               </div>
               <div className="md:col-span-2">
                 <dt className="text-mist">Services</dt>
-                <dd className="font-medium text-carbon">{bookingServiceNames(confirmed)}</dd>
+                <dd className="font-medium text-fg">{bookingServiceNames(confirmed)}</dd>
               </div>
             </dl>
             <div className="mt-5 flex flex-wrap gap-2">
@@ -282,8 +282,8 @@ export default function BookService() {
       <form className="card grid gap-3 p-5 md:grid-cols-2" onSubmit={submit}>
         {loadError && <p className="text-sm text-rose-600 md:col-span-2">{loadError}</p>}
         {ready && vehicles.length === 0 && (
-          <div className="rounded-xl border border-line bg-slate-50 p-4 md:col-span-2">
-            <p className="font-semibold text-carbon">Add a vehicle before booking</p>
+          <div className="rounded-xl border border-line bg-canvas p-4 md:col-span-2">
+            <p className="font-semibold text-fg">Add a vehicle before booking</p>
             <p className="mt-1 text-sm text-mist">
               Your garage is empty, so the vehicle list has nothing to show. Add a car in My Garage, then return here.
             </p>
@@ -348,7 +348,7 @@ export default function BookService() {
                 <label
                   key={pkg.id}
                   className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 ${
-                    checked ? "border-amber bg-amber/10" : "border-line bg-white"
+                    checked ? "border-amber bg-amber/10" : "border-line bg-panel"
                   }`}
                 >
                   <input
@@ -359,7 +359,7 @@ export default function BookService() {
                     disabled={!ready}
                   />
                   <span>
-                    <span className="block font-medium text-carbon">{pkg.name}</span>
+                    <span className="block font-medium text-fg">{pkg.name}</span>
                     <span className="block text-xs text-mist">
                       LKR {Number(pkg.base_price).toLocaleString()} · {pkg.duration_mins} mins
                     </span>
@@ -369,9 +369,9 @@ export default function BookService() {
             })}
           </div>
         </fieldset>
-        <div className="rounded-xl border border-line bg-slate-50 p-3 text-sm md:col-span-2">
+        <div className="rounded-xl border border-line bg-canvas p-3 text-sm md:col-span-2">
           <p className="text-mist">Estimated total</p>
-          <p className="mt-1 font-semibold text-carbon">LKR {totalPrice.toLocaleString()}</p>
+          <p className="mt-1 font-semibold text-fg">LKR {totalPrice.toLocaleString()}</p>
           <p className="mt-1 text-xs text-mist">
             {selectedPackages.length
               ? `${selectedPackages.length} service${selectedPackages.length === 1 ? "" : "s"} selected`
@@ -386,7 +386,7 @@ export default function BookService() {
         />
         {selectedCenter && selectedVehicle && (
           <div className="rounded-xl border border-line p-4 text-sm md:col-span-2">
-            <p className="font-semibold text-carbon">Booking summary</p>
+            <p className="font-semibold text-fg">Booking summary</p>
             <p className="mt-2 text-mist">
               {selectedVehicle.make} {selectedVehicle.model} · {selectedVehicle.license_plate}
             </p>
@@ -398,7 +398,7 @@ export default function BookService() {
             <p className="text-mist">
               {selectedPackages.length ? selectedPackages.map((pkg) => pkg.name).join(", ") : "No services selected"}
             </p>
-            <p className="mt-1 font-medium text-carbon">LKR {totalPrice.toLocaleString()}</p>
+            <p className="mt-1 font-medium text-fg">LKR {totalPrice.toLocaleString()}</p>
           </div>
         )}
         {error && <p className="text-sm text-rose-600 md:col-span-2">{error}</p>}

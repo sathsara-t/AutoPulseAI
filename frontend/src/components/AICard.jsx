@@ -3,9 +3,9 @@ import { useState } from "react";
 import { formatLabel } from "../utils/labels";
 
 const URGENCY = {
-  low: "bg-emerald-50 text-emerald-700",
-  medium: "bg-amber-50 text-amber-700",
-  high: "bg-rose-50 text-rose-700",
+  low: "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-200",
+  medium: "bg-amber-50 text-amber-700 dark:bg-amber/20 dark:text-amber-200",
+  high: "bg-rose-50 text-rose-700 dark:bg-rose-500/20 dark:text-rose-200",
 };
 
 export default function AICard({ result, onBook }) {
@@ -30,18 +30,18 @@ export default function AICard({ result, onBook }) {
           <span>ML confidence</span>
           <span>{confidence}%</span>
         </div>
-        <div className="h-2.5 rounded-full bg-slate-200">
+        <div className="h-2.5 rounded-full bg-track">
           <div className="h-2.5 rounded-full bg-amber transition-all" style={{ width: `${confidence}%` }} />
         </div>
       </div>
 
-      <p className="mt-4 text-base leading-7 text-slate-700">{result.explanation_text}</p>
+      <p className="mt-4 text-base leading-7 text-fg">{result.explanation_text}</p>
 
       <div className="mt-5 grid gap-3 md:grid-cols-3">
         {(result.recommended_packages || []).map((pkg) => (
           <div key={pkg.id} className="rounded-xl border border-line bg-canvas p-4">
             <p className="text-xs uppercase tracking-wide text-amber">{pkg.category}</p>
-            <h4 className="mt-1 font-semibold text-carbon">{pkg.name}</h4>
+            <h4 className="mt-1 font-semibold text-fg">{pkg.name}</h4>
             <p className="mt-2 text-sm text-mist">{pkg.description}</p>
             <p className="mt-3 text-sm font-medium">LKR {Number(pkg.base_price).toLocaleString()}</p>
             <button className="btn-primary mt-4 w-full" onClick={() => onBook?.(pkg, result)}>
@@ -53,10 +53,10 @@ export default function AICard({ result, onBook }) {
 
       {(result.predictive_alerts || []).length > 0 && (
         <div className="mt-6">
-          <h4 className="text-sm font-semibold text-carbon">Predictive alerts</h4>
+          <h4 className="text-sm font-semibold text-fg">Predictive alerts</h4>
           <ul className="mt-3 space-y-2">
             {result.predictive_alerts.map((alert, index) => (
-              <li key={`${alert.item}-${index}`} className="rounded-xl border border-amber/30 bg-amber/10 px-3 py-2 text-sm text-slate-700">
+              <li key={`${alert.item}-${index}`} className="rounded-xl border border-amber/30 bg-amber/10 px-3 py-2 text-sm text-fg">
                 {alert.message}
               </li>
             ))}
@@ -73,7 +73,7 @@ export default function AICard({ result, onBook }) {
         <ChevronDown size={16} className={`transition ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
-        <div className="mt-3 rounded-xl border border-line bg-canvas p-4 text-sm text-slate-700">
+        <div className="mt-3 rounded-xl border border-line bg-canvas p-4 text-sm text-fg">
           <p>
             Engine used: <span className="font-semibold">{formatLabel(result.engine_used)}</span>
           </p>
@@ -95,7 +95,7 @@ export default function AICard({ result, onBook }) {
                       <span>{formatLabel(name)}</span>
                       <span>{(value * 100).toFixed(1)}%</span>
                     </div>
-                    <div className="h-2 rounded-full bg-slate-200">
+                    <div className="h-2 rounded-full bg-track">
                       <div className="h-2 rounded-full bg-amber" style={{ width: `${Math.min(100, value * 100)}%` }} />
                     </div>
                   </div>

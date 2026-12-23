@@ -45,7 +45,7 @@ export default function AdminDashboard() {
     <div className="space-y-6">
       <div>
         <p className="text-xs uppercase tracking-[0.22em] text-amber">Admin dashboard</p>
-        <h1 className="font-display text-4xl text-carbon">Workshop operations</h1>
+        <h1 className="font-display text-4xl text-fg">Workshop operations</h1>
       </div>
 
       {kpis && (
@@ -58,7 +58,7 @@ export default function AdminDashboard() {
           ].map(([label, value]) => (
             <div key={label} className="card p-5">
               <p className="text-sm text-mist">{label}</p>
-              <p className="mt-2 font-display text-4xl text-carbon">{value}</p>
+              <p className="mt-2 font-display text-4xl text-fg">{value}</p>
             </div>
           ))}
         </div>
@@ -129,7 +129,7 @@ export default function AdminDashboard() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="card p-5">
-          <h2 className="font-display text-2xl text-carbon">Customer & vehicle directory</h2>
+          <h2 className="font-display text-2xl text-fg">Customer & vehicle directory</h2>
           <div className="mt-4 space-y-4">
             {customers.map((customer) => (
               <article key={customer.id} className="rounded-xl border border-line p-4">
@@ -147,7 +147,7 @@ export default function AdminDashboard() {
           </div>
         </section>
         <section className="card p-5">
-          <h2 className="font-display text-2xl text-carbon">AI model health</h2>
+          <h2 className="font-display text-2xl text-fg">AI model health</h2>
           {metrics && (
             <div className="mt-4 space-y-3 text-sm">
               <p>Accuracy: {(metrics.accuracy * 100).toFixed(1)}%</p>
@@ -160,7 +160,7 @@ export default function AdminDashboard() {
                       <span>{formatLabel(name)}</span>
                       <span>{(value * 100).toFixed(1)}%</span>
                     </div>
-                    <div className="h-2 rounded-full bg-slate-200">
+                    <div className="h-2 rounded-full bg-track">
                       <div className="h-2 rounded-full bg-amber" style={{ width: `${value * 100}%` }} />
                     </div>
                   </div>

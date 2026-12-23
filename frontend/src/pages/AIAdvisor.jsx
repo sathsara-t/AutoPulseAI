@@ -37,7 +37,7 @@ export default function AIAdvisor() {
     <div className="space-y-6">
       <div>
         <p className="text-xs uppercase tracking-[0.22em] text-amber">Hybrid AI advisor</p>
-        <h1 className="font-display text-4xl text-carbon">Predict the next service</h1>
+        <h1 className="font-display text-4xl text-fg">Predict the next service</h1>
       </div>
       <div className="card flex flex-wrap items-end gap-3 p-5">
         <label className="min-w-64 flex-1 text-sm">

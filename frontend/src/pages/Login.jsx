@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Logo from "../components/Logo";
+import ThemeToggle from "../components/ThemeToggle";
 import { useAuth } from "../context/AuthContext";
 
 export default function Login() {
@@ -26,11 +27,14 @@ export default function Login() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-canvas px-4">
+    <div className="relative flex min-h-screen items-center justify-center bg-canvas px-4">
+      <div className="absolute right-4 top-4">
+        <ThemeToggle />
+      </div>
       <form className="card w-full max-w-md p-8" onSubmit={onSubmit}>
         <Logo compact />
         <p className="mt-6 text-xs uppercase tracking-[0.25em] text-amber">Welcome back</p>
-        <h1 className="mt-2 font-display text-4xl text-carbon">Sign in</h1>
+        <h1 className="mt-2 font-display text-4xl text-fg">Sign in</h1>
         <p className="mt-2 text-sm text-mist">Enter the email and password for your AutoPulse account.</p>
         <label className="mt-6 block text-sm">Email</label>
         <input

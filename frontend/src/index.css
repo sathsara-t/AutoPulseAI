@@ -4,6 +4,22 @@
 
 :root {
   color-scheme: light;
+  --color-canvas: 248 250 252;
+  --color-panel: 255 255 255;
+  --color-fg: 15 23 42;
+  --color-mist: 100 116 139;
+  --color-line: 226 232 240;
+  --color-track: 226 232 240;
+}
+
+.dark {
+  color-scheme: dark;
+  --color-canvas: 2 6 23;
+  --color-panel: 15 23 42;
+  --color-fg: 248 250 252;
+  --color-mist: 148 163 184;
+  --color-line: 51 65 85;
+  --color-track: 51 65 85;
 }
 
 html,
@@ -12,8 +28,8 @@ body {
   min-height: 100vh;
   max-width: 100%;
   overflow-x: hidden;
-  background: #f8fafc;
-  color: #0f172a;
+  background: rgb(var(--color-canvas));
+  color: rgb(var(--color-fg));
   font-family: Outfit, ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -21,12 +37,12 @@ body {
   width: 100%;
   height: 100%;
   border-radius: 1rem;
-  background: #e2e8f0;
+  background: rgb(var(--color-line));
 }
 
 @layer components {
   .card {
-    @apply rounded-2xl border border-line bg-white shadow-glow;
+    @apply rounded-2xl border border-line bg-panel shadow-glow;
   }
 
   .btn {
@@ -38,11 +54,11 @@ body {
   }
 
   .btn-ghost {
-    @apply btn border border-line bg-white text-slate-700 hover:border-amber;
+    @apply btn border border-line bg-panel text-fg hover:border-amber;
   }
 
   .input {
-    @apply w-full rounded-xl border border-line bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-amber;
+    @apply w-full rounded-xl border border-line bg-panel px-3 py-2.5 text-sm text-fg outline-none focus:border-amber;
   }
 
   .badge {
@@ -84,5 +100,5 @@ body {
   background-image:
     radial-gradient(circle at 12% 18%, rgba(245, 158, 11, 0.16), transparent 28%),
     radial-gradient(circle at 88% 8%, rgba(16, 185, 129, 0.12), transparent 24%),
-    linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
+    linear-gradient(180deg, rgb(var(--color-canvas)) 0%, rgb(var(--color-panel)) 100%);
 }

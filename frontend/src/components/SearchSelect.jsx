@@ -64,7 +64,7 @@ export default function SearchSelect({
         }}
       />
       {open && !disabled && (
-        <ul className="absolute z-20 mt-1 max-h-48 w-full overflow-auto rounded-xl border border-line bg-white py-1 shadow-glow">
+        <ul className="absolute z-20 mt-1 max-h-48 w-full overflow-auto rounded-xl border border-line bg-panel py-1 shadow-glow">
           {filtered.length === 0 ? (
             <li className="px-3 py-2 text-sm text-mist">{emptyText}</li>
           ) : (
@@ -73,7 +73,7 @@ export default function SearchSelect({
                 <button
                   type="button"
                   className={`block w-full px-3 py-2 text-left text-sm hover:bg-amber/10 ${
-                    option === value ? "bg-amber/15 font-semibold text-carbon" : "text-slate-700"
+                    option === value ? "bg-amber/15 font-semibold text-fg" : "text-fg"
                   }`}
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => choose(option)}

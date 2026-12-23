@@ -19,7 +19,7 @@ export default function StatusStepper({ status }) {
 
   return (
     <div className="w-full">
-      <div className="relative mb-4 h-2 rounded-full bg-slate-200">
+      <div className="relative mb-4 h-2 rounded-full bg-track">
         <div
           className="tracker-line absolute inset-y-0 left-0 rounded-full bg-live"
           style={{ width: `${progress}%` }}
@@ -33,12 +33,12 @@ export default function StatusStepper({ status }) {
             <li key={step.key} className="text-center">
               <div
                 className={`mx-auto mb-2 flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold transition ${
-                  done || active ? "bg-live text-white" : "bg-slate-200 text-slate-500"
+                  done || active ? "bg-live text-white" : "bg-track text-mist"
                 } ${active ? "ring-4 ring-emerald-100" : ""}`}
               >
                 {index + 1}
               </div>
-              <p className={`text-xs ${done || active ? "font-semibold text-carbon" : "text-mist"}`}>
+              <p className={`text-xs ${done || active ? "font-semibold text-fg" : "text-mist"}`}>
                 {step.label}
               </p>
             </li>
