@@ -118,10 +118,21 @@ class SlotOut(BaseModel):
 class BookingCreate(BaseModel):
     vehicle_id: int
     center_id: int
-    package_id: int
+    package_id: int | None = None
+    package_ids: list[int] = Field(default_factory=list)
     scheduled_date: date
     time_slot: str
     notes: str | None = None
+
+    def selected_package_ids(self) -> list[int]:
+        ids: list[int] = []
+        for item in [*(self.package_ids or []), self.package_id]:
+            if item is None:
+                continue
+            value = int(item)
+            if value not in ids:
+                ids.append(value)
+        return ids
 
 
 class BookingOut(ORMModel):
@@ -130,6 +141,7 @@ class BookingOut(ORMModel):
     vehicle_id: int
     center_id: int
     package_id: int
+    package_ids: list[int] = []
     scheduled_date: date
     time_slot: str
     status: str
@@ -138,6 +150,7 @@ class BookingOut(ORMModel):
     created_at: datetime
     vehicle: VehicleOut | None = None
     package: PackageOut | None = None
+    packages: list[PackageOut] = []
     center: CenterOut | None = None
     customer_name: str | None = None
     customer_email: str | None = None

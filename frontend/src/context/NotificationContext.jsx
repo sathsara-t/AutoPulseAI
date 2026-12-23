@@ -9,6 +9,7 @@ export function NotificationProvider({ children }) {
   const [items, setItems] = useState([]);
   const [toast, setToast] = useState(null);
   const [liveStatus, setLiveStatus] = useState(null);
+  const [liveBooking, setLiveBooking] = useState(null);
 
   const unread = items.filter((item) => !item.is_read).length;
 
@@ -41,6 +42,9 @@ export function NotificationProvider({ children }) {
         }
         if (payload.event === "status_update") {
           setLiveStatus({ bookingId: payload.booking_id, status: payload.status, at: Date.now() });
+        }
+        if (payload.event === "booking_created") {
+          setLiveBooking({ bookingId: payload.booking_id, at: Date.now() });
         }
       };
       socket.onclose = () => {
@@ -75,8 +79,8 @@ export function NotificationProvider({ children }) {
   };
 
   const value = useMemo(
-    () => ({ items, unread, toast, liveStatus, refresh, markRead, markAllRead, setToast }),
-    [items, unread, toast, liveStatus]
+    () => ({ items, unread, toast, liveStatus, liveBooking, refresh, markRead, markAllRead, setToast }),
+    [items, unread, toast, liveStatus, liveBooking]
   );
 
   return <NotificationContext.Provider value={value}>{children}</NotificationContext.Provider>;

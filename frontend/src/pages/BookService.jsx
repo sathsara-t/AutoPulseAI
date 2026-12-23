@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import api from "../api/client";
 import ServiceMap from "../components/ServiceMap";
+import { apiErrorMessage, bookingServiceNames, localISODate } from "../utils/booking";
 
 const COLOMBO = { lat: 6.9271, lng: 79.8612 };
 
@@ -15,20 +16,33 @@ export default function BookService() {
   const [slots, setSlots] = useState([]);
   const [form, setForm] = useState({
     vehicle_id: params.get("vehicle") || "",
-    package_id: params.get("package") || "",
+    package_ids: params.get("package") ? [String(params.get("package"))] : [],
     center_id: "",
-    scheduled_date: new Date().toISOString().slice(0, 10),
+    scheduled_date: localISODate(),
     time_slot: "",
     notes: "",
   });
-  const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [loadError, setLoadError] = useState("");
   const [ready, setReady] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [confirmed, setConfirmed] = useState(null);
 
   const selectedCenter = useMemo(
     () => centers.find((center) => String(center.id) === String(form.center_id)),
     [centers, form.center_id]
+  );
+  const selectedVehicle = useMemo(
+    () => vehicles.find((vehicle) => String(vehicle.id) === String(form.vehicle_id)),
+    [vehicles, form.vehicle_id]
+  );
+  const selectedPackages = useMemo(
+    () => packages.filter((pkg) => form.package_ids.includes(String(pkg.id))),
+    [packages, form.package_ids]
+  );
+  const totalPrice = selectedPackages.reduce((sum, pkg) => sum + Number(pkg.base_price || 0), 0);
+  const canConfirm = Boolean(
+    form.vehicle_id && form.center_id && form.package_ids.length && form.scheduled_date && form.time_slot && !submitting
   );
 
   const loadNearby = async (coords, selectNearest = false) => {
@@ -72,7 +86,6 @@ export default function BookService() {
         setForm((current) => ({
           ...current,
           vehicle_id: current.vehicle_id || String(vehicleRes.data[0]?.id || ""),
-          package_id: current.package_id || String(packageRes.data[0]?.id || ""),
         }));
       })
       .catch(() => setLoadError("Could not load vehicles or service packages."))
@@ -87,27 +100,53 @@ export default function BookService() {
       .get("/bookings/available-slots", {
         params: { center_id: form.center_id, date: form.scheduled_date },
       })
-      .then(({ data }) => setSlots(data));
+      .then(({ data }) => {
+        setSlots(data);
+        setForm((current) => ({
+          ...current,
+          time_slot: data.some((slot) => slot.time_slot === current.time_slot && slot.available) ? current.time_slot : "",
+        }));
+      })
+      .catch(() => setSlots([]));
   }, [form.center_id, form.scheduled_date]);
+
+  const togglePackage = (packageId) => {
+    const id = String(packageId);
+    setForm((current) => ({
+      ...current,
+      package_ids: current.package_ids.includes(id)
+        ? current.package_ids.filter((item) => item !== id)
+        : [...current.package_ids, id],
+    }));
+  };
 
   const submit = async (event) => {
     event.preventDefault();
     setError("");
-    setMessage("");
+    if (!canConfirm) {
+      setError("Select a vehicle, at least one service, a center, and a future time slot.");
+      return;
+    }
+    setSubmitting(true);
     try {
       const { data } = await api.post("/bookings", {
-        ...form,
         vehicle_id: Number(form.vehicle_id),
-        package_id: Number(form.package_id),
+        package_ids: form.package_ids.map(Number),
         center_id: Number(form.center_id),
+        scheduled_date: form.scheduled_date,
+        time_slot: form.time_slot,
+        notes: form.notes,
       });
-      setMessage(`Booked ${data.package?.name} on ${data.scheduled_date} at ${data.time_slot}.`);
+      setConfirmed(data);
+      setForm((current) => ({ ...current, time_slot: "", notes: "", package_ids: [] }));
       const slotRes = await api.get("/bookings/available-slots", {
         params: { center_id: form.center_id, date: form.scheduled_date },
       });
       setSlots(slotRes.data);
     } catch (err) {
-      setError(err.response?.data?.detail || "Booking failed");
+      setError(apiErrorMessage(err, "Booking failed"));
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -118,6 +157,50 @@ export default function BookService() {
         <h1 className="font-display text-4xl text-carbon">Nearby centers and live slots</h1>
       </div>
 
+      {confirmed && (
+        <section className="card border-live/40 bg-emerald-50 p-6">
+          <p className="text-xs uppercase tracking-[0.22em] text-live">Booking confirmed</p>
+          <h2 className="mt-2 font-display text-3xl text-carbon">Your service is booked</h2>
+          <p className="mt-2 text-sm text-slate-600">
+            Booking #{confirmed.id} is confirmed. A summary is saved below and on your dashboard.
+          </p>
+          <dl className="mt-4 grid gap-3 text-sm md:grid-cols-2">
+            <div>
+              <dt className="text-mist">Vehicle</dt>
+              <dd className="font-medium text-carbon">
+                {confirmed.vehicle?.make} {confirmed.vehicle?.model} · {confirmed.license_plate}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-mist">Center</dt>
+              <dd className="font-medium text-carbon">{confirmed.center?.name}</dd>
+            </div>
+            <div>
+              <dt className="text-mist">When</dt>
+              <dd className="font-medium text-carbon">
+                {confirmed.scheduled_date} · {confirmed.time_slot}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-mist">Total</dt>
+              <dd className="font-medium text-carbon">LKR {Number(confirmed.total_price).toLocaleString()}</dd>
+            </div>
+            <div className="md:col-span-2">
+              <dt className="text-mist">Services</dt>
+              <dd className="font-medium text-carbon">{bookingServiceNames(confirmed)}</dd>
+            </div>
+          </dl>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Link className="btn-primary" to="/dashboard">
+              View booking summary
+            </Link>
+            <button className="btn-ghost" type="button" onClick={() => setConfirmed(null)}>
+              Book another service
+            </button>
+          </div>
+        </section>
+      )}
+
       <div className="flex flex-wrap gap-2">
         <button className="btn-primary" type="button" onClick={useBrowserLocation}>
           Use my location
@@ -126,9 +209,9 @@ export default function BookService() {
           className="btn-ghost"
           type="button"
           onClick={() => {
-      setOrigin(COLOMBO);
-      setLocationNote("Using Colombo City Center.");
-      loadNearby(COLOMBO, true);
+            setOrigin(COLOMBO);
+            setLocationNote("Using Colombo City Center.");
+            loadNearby(COLOMBO, true);
           }}
         >
           Use Colombo City Center
@@ -193,33 +276,47 @@ export default function BookService() {
           </select>
         </label>
         <label className="block text-sm">
-          Service package
-          <select
-            className="input mt-1"
-            value={form.package_id}
-            onChange={(e) => setForm({ ...form, package_id: e.target.value })}
-            disabled={!ready || packages.length === 0}
-            required
-          >
-            <option value="">
-              {!ready ? "Loading packages..." : packages.length ? "Select a package" : "No packages available"}
-            </option>
-            {packages.map((pkg) => (
-              <option key={pkg.id} value={pkg.id}>
-                {pkg.name} · LKR {Number(pkg.base_price).toLocaleString()}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="block text-sm">
           Date
           <input
             className="input mt-1"
             type="date"
+            min={localISODate()}
             value={form.scheduled_date}
             onChange={(e) => setForm({ ...form, scheduled_date: e.target.value, time_slot: "" })}
+            required
           />
         </label>
+        <fieldset className="md:col-span-2">
+          <legend className="text-sm">Services</legend>
+          <p className="mt-1 text-xs text-mist">Select one or more services for this visit.</p>
+          <div className="mt-3 grid gap-2 md:grid-cols-2">
+            {packages.map((pkg) => {
+              const checked = form.package_ids.includes(String(pkg.id));
+              return (
+                <label
+                  key={pkg.id}
+                  className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 ${
+                    checked ? "border-amber bg-amber/10" : "border-line bg-white"
+                  }`}
+                >
+                  <input
+                    className="mt-1"
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() => togglePackage(pkg.id)}
+                    disabled={!ready}
+                  />
+                  <span>
+                    <span className="block font-medium text-carbon">{pkg.name}</span>
+                    <span className="block text-xs text-mist">
+                      LKR {Number(pkg.base_price).toLocaleString()} · {pkg.duration_mins} mins
+                    </span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
         <label className="block text-sm">
           Time slot
           <select
@@ -228,7 +325,7 @@ export default function BookService() {
             onChange={(e) => setForm({ ...form, time_slot: e.target.value })}
             required
           >
-            <option value="">Select a time slot</option>
+            <option value="">{slots.length ? "Select a time slot" : "No future slots for this date"}</option>
             {slots.map((slot) => (
               <option key={slot.time_slot} value={slot.time_slot} disabled={!slot.available}>
                 {slot.time_slot} · {slot.remaining_capacity} left
@@ -236,21 +333,46 @@ export default function BookService() {
             ))}
           </select>
         </label>
+        <div className="rounded-xl border border-line bg-slate-50 p-3 text-sm">
+          <p className="text-mist">Estimated total</p>
+          <p className="mt-1 font-semibold text-carbon">LKR {totalPrice.toLocaleString()}</p>
+          <p className="mt-1 text-xs text-mist">
+            {selectedPackages.length
+              ? `${selectedPackages.length} service${selectedPackages.length === 1 ? "" : "s"} selected`
+              : "Select at least one service"}
+          </p>
+        </div>
         <textarea
           className="input md:col-span-2"
           placeholder="Notes for the advisor"
           value={form.notes}
           onChange={(e) => setForm({ ...form, notes: e.target.value })}
         />
-        {selectedCenter && (
-          <p className="text-sm text-mist md:col-span-2">
-            Booking at {selectedCenter.name}. Full slots return HTTP 409 and stay disabled here.
-          </p>
+        {selectedCenter && selectedVehicle && (
+          <div className="rounded-xl border border-line p-4 text-sm md:col-span-2">
+            <p className="font-semibold text-carbon">Booking summary</p>
+            <p className="mt-2 text-mist">
+              {selectedVehicle.make} {selectedVehicle.model} · {selectedVehicle.license_plate}
+            </p>
+            <p className="text-mist">{selectedCenter.name}</p>
+            <p className="text-mist">
+              {form.scheduled_date}
+              {form.time_slot ? ` · ${form.time_slot}` : " · choose a time slot"}
+            </p>
+            <p className="text-mist">
+              {selectedPackages.length ? selectedPackages.map((pkg) => pkg.name).join(", ") : "No services selected"}
+            </p>
+            <p className="mt-1 font-medium text-carbon">LKR {totalPrice.toLocaleString()}</p>
+          </div>
         )}
         {error && <p className="text-sm text-rose-600 md:col-span-2">{error}</p>}
-        {message && <p className="text-sm text-live md:col-span-2">{message}</p>}
-        <button className="btn-primary md:col-span-2" disabled={!form.vehicle_id || !form.package_id || !form.time_slot}>
-          Confirm booking
+        {!canConfirm && (
+          <p className="text-sm text-mist md:col-span-2">
+            Confirm booking stays unavailable until a vehicle, at least one service, and a future time slot are selected.
+          </p>
+        )}
+        <button className="btn-primary md:col-span-2" type="submit" disabled={!canConfirm}>
+          {submitting ? "Confirming..." : "Confirm booking"}
         </button>
       </form>
     </div>

@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import api from "../api/client";
+import { useNotifications } from "../context/NotificationContext";
+import { bookingServiceNames } from "../utils/booking";
 import { formatLabel } from "../utils/labels";
 
 const STATUSES = ["booked", "checked_in", "in_progress", "quality_check", "ready", "completed", "cancelled"];
@@ -10,6 +12,7 @@ export default function AdminDashboard() {
   const [customers, setCustomers] = useState([]);
   const [metrics, setMetrics] = useState(null);
   const [filters, setFilters] = useState({ status: "", date: "", q: "" });
+  const { liveBooking } = useNotifications();
 
   const load = async () => {
     const params = {};
@@ -30,7 +33,7 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     load().catch(() => undefined);
-  }, [filters]);
+  }, [filters, liveBooking]);
 
   const updateStatus = async (id, status) => {
     await api.patch(`/admin/bookings/${id}/status`, { status });
@@ -98,7 +101,7 @@ export default function AdminDashboard() {
                   </td>
                   <td>{booking.customer_name}</td>
                   <td>{booking.license_plate}</td>
-                  <td>{booking.package?.name}</td>
+                  <td>{bookingServiceNames(booking)}</td>
                   <td>{booking.center?.name}</td>
                   <td>
                     <select

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
+from app.services.clock import today_colombo
+
 from app.auth import hash_password, verify_password
 from app.database import Store, mongo_db
 from app.models import (
@@ -129,7 +131,7 @@ CENTERS = [
 
 
 def _months_ago(months: int) -> date:
-    today = date.today()
+    today = today_colombo()
     month = today.month - months
     year = today.year
     while month <= 0:
@@ -260,7 +262,8 @@ def seed_if_needed(db: Store) -> None:
                 vehicle_id=aqua.id,
                 center_id=centers["AutoPulse Kollupitiya"].id,
                 package_id=packages["Brake & Suspension Inspection"].id,
-                scheduled_date=date.today(),
+                package_ids=[packages["Brake & Suspension Inspection"].id],
+                scheduled_date=today_colombo(),
                 time_slot="10:00",
                 status="in_progress",
                 total_price=packages["Brake & Suspension Inspection"].base_price,
@@ -273,7 +276,8 @@ def seed_if_needed(db: Store) -> None:
                 vehicle_id=civic.id,
                 center_id=centers["AutoPulse Nugegoda"].id,
                 package_id=packages["Express Oil & Filter Change"].id,
-                scheduled_date=date.today() + timedelta(days=2),
+                package_ids=[packages["Express Oil & Filter Change"].id],
+                scheduled_date=today_colombo() + timedelta(days=2),
                 time_slot="14:00",
                 status="booked",
                 total_price=packages["Express Oil & Filter Change"].base_price,
@@ -286,7 +290,8 @@ def seed_if_needed(db: Store) -> None:
                 vehicle_id=civic.id,
                 center_id=centers["AutoPulse Rajagiriya"].id,
                 package_id=packages["Tire Rotation & Alignment"].id,
-                scheduled_date=date.today() - timedelta(days=12),
+                package_ids=[packages["Tire Rotation & Alignment"].id],
+                scheduled_date=today_colombo() - timedelta(days=12),
                 time_slot="09:00",
                 status="completed",
                 total_price=packages["Tire Rotation & Alignment"].base_price,

@@ -148,6 +148,7 @@ class Booking(Document):
     vehicle_id: int = 0
     center_id: int = 0
     package_id: int = 0
+    package_ids: list[Any] = field(default_factory=list)
     scheduled_date: date | None = None
     time_slot: str = ""
     status: str = "booked"
@@ -158,6 +159,13 @@ class Booking(Document):
     vehicle: Vehicle | None = None
     center: ServiceCenter | None = None
     package: ServicePackage | None = None
+    packages: list[ServicePackage] = field(default_factory=list)
+
+    def selected_package_ids(self) -> list[int]:
+        ids = [int(item) for item in (self.package_ids or []) if item is not None]
+        if not ids and self.package_id:
+            ids = [int(self.package_id)]
+        return ids
 
     def to_mongo(self) -> dict[str, Any]:
         data = super().to_mongo()
@@ -165,6 +173,10 @@ class Booking(Document):
         data.pop("vehicle", None)
         data.pop("center", None)
         data.pop("package", None)
+        data.pop("packages", None)
+        data["package_ids"] = self.selected_package_ids()
+        if data["package_ids"] and not data.get("package_id"):
+            data["package_id"] = data["package_ids"][0]
         return data
 
 

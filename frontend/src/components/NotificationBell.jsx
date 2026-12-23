@@ -3,12 +3,20 @@ import { useState } from "react";
 import { useNotifications } from "../context/NotificationContext";
 
 export default function NotificationBell() {
-  const { items, unread, markRead, markAllRead } = useNotifications();
+  const { items, unread, markRead, markAllRead, refresh } = useNotifications();
   const [open, setOpen] = useState(false);
+
+  const toggle = () => {
+    setOpen((value) => {
+      const next = !value;
+      if (next) refresh().catch(() => undefined);
+      return next;
+    });
+  };
 
   return (
     <div className="relative">
-      <button className="btn-ghost relative px-3" onClick={() => setOpen((value) => !value)} aria-label="Notifications">
+      <button className="btn-ghost relative px-3" onClick={toggle} aria-label="Notifications">
         <Bell size={18} />
         {unread > 0 && (
           <span className="absolute -right-1 -top-1 rounded-full bg-amber px-1.5 text-[10px] font-bold text-carbon">

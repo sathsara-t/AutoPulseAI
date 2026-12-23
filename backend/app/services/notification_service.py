@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from app.database import Store
-from app.models import Booking, Notification
+from app.models import Booking, Notification, ServiceCenter, ServicePackage, User, Vehicle
 from app.websocket import manager
 
 
@@ -62,7 +62,17 @@ STATUS_LABELS = {
 }
 
 
+def _booking_service_names(db: Store, booking: Booking) -> str:
+    names = []
+    for package_id in booking.selected_package_ids():
+        package = db.get(ServicePackage, package_id)
+        if package:
+            names.append(package.name)
+    return ", ".join(names) if names else "service"
+
+
 async def notify_booking_created(db: Store, booking: Booking) -> list[Notification]:
+    services = _booking_service_names(db, booking)
     confirmation = create_notification(
         db,
         user_id=booking.user_id,
@@ -70,7 +80,7 @@ async def notify_booking_created(db: Store, booking: Booking) -> list[Notificati
         ntype="status_update",
         title="Booking confirmed",
         message=(
-            f"Your service is booked for {booking.scheduled_date.isoformat()} "
+            f"Your {services} booking is confirmed for {booking.scheduled_date.isoformat()} "
             f"at {booking.time_slot}."
         ),
     )
@@ -85,7 +95,29 @@ async def notify_booking_created(db: Store, booking: Booking) -> list[Notificati
             f"on {booking.scheduled_date.isoformat()}."
         ),
     )
-    return [confirmation, reminder]
+    notes = [confirmation, reminder]
+
+    customer = db.get(User, booking.user_id)
+    vehicle = db.get(Vehicle, booking.vehicle_id)
+    center = db.get(ServiceCenter, booking.center_id)
+    customer_name = customer.name if customer else "A customer"
+    plate = vehicle.license_plate if vehicle else "a vehicle"
+    center_name = center.name if center else "a service center"
+    for admin in db.find(User, {"role": "admin"}):
+        notes.append(
+            create_notification(
+                db,
+                user_id=admin.id,
+                booking_id=booking.id,
+                ntype="status_update",
+                title="New booking received",
+                message=(
+                    f"{customer_name} booked {services} for {plate} at {center_name} "
+                    f"on {booking.scheduled_date.isoformat()} at {booking.time_slot}."
+                ),
+            )
+        )
+    return notes
 
 
 async def notify_status_change(db: Store, booking: Booking) -> Notification:

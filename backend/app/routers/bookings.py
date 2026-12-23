@@ -1,16 +1,18 @@
 """Booking creation, listing, and hourly slot availability."""
 
-from datetime import date
 from threading import Lock
+
+from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.auth import get_current_user
 from app.database import Store, get_db
 from app.models import Booking, ServiceCenter, ServicePackage, User, Vehicle
-from app.schemas import BookingCreate, BookingOut, SlotOut
+from app.schemas import BookingCreate, BookingOut, PackageOut, SlotOut
+from app.services.clock import today_colombo
 from app.services.notification_service import notify_booking_created, push_notification
-from app.services.slot_service import list_slots, normalize_slot, remaining_capacity
+from app.services.slot_service import list_slots, normalize_slot, remaining_capacity, slot_is_in_future
 
 router = APIRouter(prefix="/api/bookings", tags=["bookings"])
 _booking_lock = Lock()
@@ -21,14 +23,28 @@ def serialize_booking(booking: Booking) -> BookingOut:
     data.customer_name = booking.user.name if booking.user else None
     data.customer_email = booking.user.email if booking.user else None
     data.license_plate = booking.vehicle.license_plate if booking.vehicle else None
+    packages = [item for item in (booking.packages or []) if item is not None]
+    if not packages and booking.package is not None:
+        packages = [booking.package]
+    data.packages = [PackageOut.model_validate(item) for item in packages]
+    data.package_ids = [item.id for item in packages if item.id is not None]
+    data.package = data.packages[0] if data.packages else None
+    if data.package_ids:
+        data.package_id = data.package_ids[0]
     return data
 
 
 def attach_booking(db: Store, booking: Booking) -> Booking:
     booking.user = db.get(User, booking.user_id)
     booking.vehicle = db.get(Vehicle, booking.vehicle_id)
-    booking.package = db.get(ServicePackage, booking.package_id)
     booking.center = db.get(ServiceCenter, booking.center_id)
+    package_ids = booking.selected_package_ids()
+    booking.package_ids = package_ids
+    booking.packages = [pkg for pkg in (db.get(ServicePackage, package_id) for package_id in package_ids) if pkg]
+    booking.package = booking.packages[0] if booking.packages else db.get(ServicePackage, booking.package_id)
+    if booking.package and booking.package.id and booking.package.id not in booking.package_ids:
+        booking.package_ids = [booking.package.id, *booking.package_ids]
+        booking.packages = [booking.package, *booking.packages]
     return booking
 
 
@@ -72,17 +88,26 @@ async def create_booking(
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
+    package_ids = payload.selected_package_ids()
+    if not package_ids:
+        raise HTTPException(status_code=400, detail="Select at least one service")
+
     vehicle = db.get(Vehicle, payload.vehicle_id)
     if vehicle is None or (user.role != "admin" and vehicle.user_id != user.id):
         raise HTTPException(status_code=404, detail="Vehicle not found")
     center = db.get(ServiceCenter, payload.center_id)
-    package = db.get(ServicePackage, payload.package_id)
+    packages = [db.get(ServicePackage, package_id) for package_id in package_ids]
     if center is None:
         raise HTTPException(status_code=404, detail="Service center not found")
-    if package is None:
+    if any(package is None for package in packages):
         raise HTTPException(status_code=404, detail="Service package not found")
-    if payload.scheduled_date < date.today():
+    if payload.scheduled_date < today_colombo():
         raise HTTPException(status_code=400, detail="Cannot book a past date")
+    if not slot_is_in_future(payload.scheduled_date, time_slot):
+        raise HTTPException(status_code=400, detail="Choose a time slot after the current time")
+
+    selected = [package for package in packages if package is not None]
+    total_price = float(sum(package.base_price for package in selected))
 
     with _booking_lock:
         remaining = remaining_capacity(db, center, payload.scheduled_date, time_slot)
@@ -93,11 +118,12 @@ async def create_booking(
             user_id=vehicle.user_id,
             vehicle_id=vehicle.id,
             center_id=center.id,
-            package_id=package.id,
+            package_id=selected[0].id or 0,
+            package_ids=[package.id for package in selected if package.id is not None],
             scheduled_date=payload.scheduled_date,
             time_slot=time_slot,
             status="booked",
-            total_price=package.base_price,
+            total_price=total_price,
             notes=payload.notes,
         )
         db.insert(booking)

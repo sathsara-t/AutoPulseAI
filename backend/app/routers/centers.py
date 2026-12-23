@@ -1,12 +1,11 @@
 """Service center listing and nearby search."""
 
-from datetime import date
-
 from fastapi import APIRouter, Depends, Query
 
 from app.database import Store, get_db
 from app.models import ServiceCenter
 from app.schemas import CenterOut, NearbyCenterOut
+from app.services.clock import today_colombo
 from app.services.geo_service import haversine_km
 from app.services.slot_service import available_slots_today
 
@@ -24,7 +23,7 @@ def nearby_centers(
     lng: float = Query(..., ge=-180, le=180),
     db: Store = Depends(get_db),
 ) -> list[NearbyCenterOut]:
-    today = date.today()
+    today = today_colombo()
     results: list[NearbyCenterOut] = []
     for center in db.find(ServiceCenter):
         distance = haversine_km(lat, lng, center.latitude, center.longitude)

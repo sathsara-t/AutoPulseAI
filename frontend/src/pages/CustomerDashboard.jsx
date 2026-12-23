@@ -4,6 +4,7 @@ import api from "../api/client";
 import StatusStepper from "../components/StatusStepper";
 import { useNotifications } from "../context/NotificationContext";
 import { formatLabel } from "../utils/labels";
+import { bookingServiceNames } from "../utils/booking";
 
 export default function CustomerDashboard() {
   const [vehicles, setVehicles] = useState([]);
@@ -77,7 +78,7 @@ export default function CustomerDashboard() {
             <div>
               <h2 className="font-display text-2xl text-carbon">Live service progress</h2>
               <p className="text-sm text-mist">
-                {active.vehicle?.make} {active.vehicle?.model} · {active.package?.name} · {active.center?.name}
+                {active.vehicle?.make} {active.vehicle?.model} · {bookingServiceNames(active)} · {active.center?.name}
               </p>
             </div>
             <span className="badge bg-emerald-50 text-live">{formatLabel(active.status)}</span>
@@ -85,6 +86,35 @@ export default function CustomerDashboard() {
           <StatusStepper status={active.status} />
         </section>
       )}
+
+      <section className="card p-6">
+        <h2 className="font-display text-2xl text-carbon">Booking summaries</h2>
+        <div className="mt-4 space-y-3">
+          {bookings.length === 0 && <p className="text-sm text-mist">No bookings yet.</p>}
+          {bookings.map((booking) => (
+            <article key={booking.id} className="rounded-xl border border-line p-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs uppercase tracking-[0.18em] text-amber">Booking #{booking.id}</p>
+                  <p className="mt-1 font-semibold text-carbon">{bookingServiceNames(booking)}</p>
+                  <p className="text-sm text-mist">
+                    {booking.vehicle?.make} {booking.vehicle?.model} · {booking.license_plate}
+                  </p>
+                  <p className="text-sm text-mist">
+                    {booking.center?.name} · {booking.scheduled_date} · {booking.time_slot}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <span className="badge bg-amber/15 text-amber-700">{formatLabel(booking.status)}</span>
+                  <p className="mt-2 text-sm font-medium text-carbon">
+                    LKR {Number(booking.total_price).toLocaleString()}
+                  </p>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
 
       <section className="grid gap-4 md:grid-cols-2">
         {vehicles.map((vehicle) => (

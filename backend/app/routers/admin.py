@@ -4,6 +4,8 @@ from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from app.services.clock import today_colombo
+
 from app.auth import require_admin
 from app.config import get_settings
 from app.database import Store, get_db
@@ -21,7 +23,7 @@ IN_BAY = ("checked_in", "in_progress", "quality_check")
 
 @router.get("/kpis", response_model=AdminKpis)
 def kpis(_: User = Depends(require_admin), db: Store = Depends(get_db)) -> AdminKpis:
-    today = date.today().isoformat()
+    today = today_colombo().isoformat()
     return AdminKpis(
         todays_bookings=db.count(Booking, {"scheduled_date": today}),
         cars_in_bay=db.count(Booking, {"status": {"$in": list(IN_BAY)}}),
