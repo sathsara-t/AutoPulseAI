@@ -292,7 +292,7 @@ export default function BookService() {
             </Link>
           </div>
         )}
-        <label className="block text-sm">
+        <label className="block text-sm md:col-span-2">
           Vehicle
           <select
             className="input mt-1"
@@ -321,6 +321,22 @@ export default function BookService() {
             onChange={(e) => setForm({ ...form, scheduled_date: e.target.value, time_slot: "" })}
             required
           />
+        </label>
+        <label className="block text-sm">
+          Time slot
+          <select
+            className="input mt-1"
+            value={form.time_slot}
+            onChange={(e) => setForm({ ...form, time_slot: e.target.value })}
+            required
+          >
+            <option value="">{slots.length ? "Select a time slot" : "No future slots for this date"}</option>
+            {slots.map((slot) => (
+              <option key={slot.time_slot} value={slot.time_slot} disabled={!slot.available}>
+                {slot.time_slot} · {slot.remaining_capacity} left
+              </option>
+            ))}
+          </select>
         </label>
         <fieldset className="md:col-span-2">
           <legend className="text-sm">Services</legend>
@@ -353,23 +369,7 @@ export default function BookService() {
             })}
           </div>
         </fieldset>
-        <label className="block text-sm">
-          Time slot
-          <select
-            className="input mt-1"
-            value={form.time_slot}
-            onChange={(e) => setForm({ ...form, time_slot: e.target.value })}
-            required
-          >
-            <option value="">{slots.length ? "Select a time slot" : "No future slots for this date"}</option>
-            {slots.map((slot) => (
-              <option key={slot.time_slot} value={slot.time_slot} disabled={!slot.available}>
-                {slot.time_slot} · {slot.remaining_capacity} left
-              </option>
-            ))}
-          </select>
-        </label>
-        <div className="rounded-xl border border-line bg-slate-50 p-3 text-sm">
+        <div className="rounded-xl border border-line bg-slate-50 p-3 text-sm md:col-span-2">
           <p className="text-mist">Estimated total</p>
           <p className="mt-1 font-semibold text-carbon">LKR {totalPrice.toLocaleString()}</p>
           <p className="mt-1 text-xs text-mist">

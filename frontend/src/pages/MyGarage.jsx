@@ -135,12 +135,15 @@ export default function MyGarage() {
           <option value="highway">Highway</option>
           <option value="mixed">Mixed</option>
         </select>
-        <input
-          className="input"
-          type="date"
-          value={form.last_service_date}
-          onChange={(e) => setForm({ ...form, last_service_date: e.target.value })}
-        />
+        <label className="block text-sm">
+          Last service date
+          <input
+            className="input mt-1"
+            type="date"
+            value={form.last_service_date}
+            onChange={(e) => setForm({ ...form, last_service_date: e.target.value })}
+          />
+        </label>
         <input
           className="input"
           type="number"
