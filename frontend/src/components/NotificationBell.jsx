@@ -1,11 +1,12 @@
 import { Bell, CalendarClock, Sparkles, Wrench } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useNotifications } from "../context/NotificationContext";
+import NotificationBody from "./NotificationBody";
 
 const TYPE_META = {
-  reminder: { icon: CalendarClock, label: "Reminder" },
-  predictive_alert: { icon: Sparkles, label: "AI alert" },
-  status_update: { icon: Wrench, label: "Service update" },
+  reminder: { icon: CalendarClock },
+  predictive_alert: { icon: Sparkles },
+  status_update: { icon: Wrench },
 };
 
 function formatWhen(value) {
@@ -53,7 +54,7 @@ export default function NotificationBell() {
         )}
       </button>
       {open && (
-        <div className="absolute right-0 z-30 mt-3 w-[22.5rem] overflow-hidden rounded-2xl border border-line bg-panel shadow-glow">
+        <div className="absolute right-0 z-30 mt-3 w-[24rem] overflow-hidden rounded-2xl border border-line bg-panel shadow-glow">
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
             <div>
               <p className="text-sm font-semibold text-fg">Notifications</p>
@@ -65,7 +66,7 @@ export default function NotificationBell() {
               </button>
             )}
           </div>
-          <div className="max-h-[24rem] overflow-auto">
+          <div className="max-h-[28rem] overflow-auto">
             {items.length === 0 && <p className="px-4 py-6 text-sm text-mist">No notifications yet.</p>}
             {items.map((item) => {
               const meta = TYPE_META[item.type] || TYPE_META.status_update;
@@ -91,9 +92,8 @@ export default function NotificationBell() {
                       </p>
                       <span className="shrink-0 text-[11px] text-mist">{formatWhen(item.created_at)}</span>
                     </div>
-                    <p className="mt-1 line-clamp-2 text-xs leading-5 text-mist">{item.message}</p>
-                    <div className="mt-2 flex items-center justify-between gap-2">
-                      <span className="text-[11px] uppercase tracking-wide text-mist">{meta.label}</span>
+                    <NotificationBody item={item} />
+                    <div className="mt-2 flex items-center justify-end gap-2">
                       {item.is_read ? (
                         <span className="text-[11px] font-medium uppercase tracking-wide text-mist">Read</span>
                       ) : (

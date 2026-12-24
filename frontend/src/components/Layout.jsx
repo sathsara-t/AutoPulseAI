@@ -4,6 +4,7 @@ import { useAuth } from "../context/AuthContext";
 import { useNotifications } from "../context/NotificationContext";
 import Logo from "./Logo";
 import NotificationBell from "./NotificationBell";
+import NotificationBody from "./NotificationBody";
 import ThemeToggle from "./ThemeToggle";
 
 const customerLinks = [
@@ -106,7 +107,7 @@ export default function Layout() {
       {toast && (
         <div className="fixed bottom-5 right-5 z-40 max-w-sm rounded-2xl border border-amber/40 bg-panel px-4 py-3 shadow-glow">
           <p className="text-sm font-semibold text-fg">{toast.title}</p>
-          <p className="text-xs text-mist">{toast.message}</p>
+          <NotificationBody item={toast} compact />
         </div>
       )}
     </div>

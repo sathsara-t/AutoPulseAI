@@ -186,6 +186,15 @@ class RecommendationOut(ORMModel):
     input_factors: dict[str, Any] = {}
 
 
+class NotificationBookingDetails(BaseModel):
+    customer: str
+    vehicle: str
+    plate: str
+    service: str
+    date: str
+    time: str = ""
+
+
 class NotificationOut(ORMModel):
     id: int
     user_id: int
@@ -195,6 +204,7 @@ class NotificationOut(ORMModel):
     message: str
     is_read: bool
     created_at: datetime
+    details: NotificationBookingDetails | None = None
 
 
 class ModelMetricsOut(BaseModel):

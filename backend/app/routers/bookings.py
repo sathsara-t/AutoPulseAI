@@ -11,7 +11,7 @@ from app.database import Store, get_db
 from app.models import Booking, ServiceCenter, ServicePackage, User, Vehicle
 from app.schemas import BookingCreate, BookingOut, PackageOut, SlotOut
 from app.services.clock import today_colombo
-from app.services.notification_service import notify_booking_created, push_notification
+from app.services.notification_service import booking_notification_details, notify_booking_created, push_notification
 from app.services.slot_service import list_slots, normalize_slot, remaining_capacity, slot_is_in_future
 
 router = APIRouter(prefix="/api/bookings", tags=["bookings"])
@@ -130,7 +130,13 @@ async def create_booking(
         notes = await notify_booking_created(db, booking)
 
     for note in notes:
-        await push_notification(note, extra={"event": "booking_created", "booking_id": booking.id})
+        recipient = db.get(User, note.user_id)
+        details = booking_notification_details(db, note.booking_id) if recipient and recipient.role == "admin" else None
+        await push_notification(
+            note,
+            extra={"event": "booking_created", "booking_id": booking.id},
+            details=details,
+        )
 
     loaded = load_booking(db, booking.id)
     assert loaded is not None
