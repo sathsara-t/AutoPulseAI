@@ -1,6 +1,6 @@
 import { formatLabel } from "../utils/labels";
 
-const STATUS_STYLES = {
+export const STATUS_STYLES = {
   booked: "bg-amber/15 text-amber-700 dark:text-amber-400",
   checked_in: "bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-200",
   in_progress: "bg-indigo-100 text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-200",

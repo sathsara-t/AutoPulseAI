@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import api from "../api/client";
-import StatusBadge from "../components/StatusBadge";
+import StatusSelect from "../components/StatusSelect";
 import { useNotifications } from "../context/NotificationContext";
 import { bookingServiceNames } from "../utils/booking";
 import { formatLabel } from "../utils/labels";
@@ -10,7 +10,6 @@ const STATUSES = ["booked", "checked_in", "in_progress", "quality_check", "ready
 export default function AdminDashboard() {
   const [kpis, setKpis] = useState(null);
   const [bookings, setBookings] = useState([]);
-  const [customers, setCustomers] = useState([]);
   const [metrics, setMetrics] = useState(null);
   const [filters, setFilters] = useState({ status: "", date: "", q: "" });
   const { liveBooking } = useNotifications();
@@ -20,15 +19,13 @@ export default function AdminDashboard() {
     if (filters.status) params.status = filters.status;
     if (filters.date) params.date = filters.date;
     if (filters.q) params.q = filters.q;
-    const [kpiRes, bookingRes, customerRes, metricRes] = await Promise.all([
+    const [kpiRes, bookingRes, metricRes] = await Promise.all([
       api.get("/admin/kpis"),
       api.get("/admin/bookings", { params }),
-      api.get("/admin/customers"),
       api.get("/admin/model-health"),
     ]);
     setKpis(kpiRes.data);
     setBookings(bookingRes.data);
-    setCustomers(customerRes.data);
     setMetrics(metricRes.data);
   };
 
@@ -64,61 +61,73 @@ export default function AdminDashboard() {
         </div>
       )}
 
-      <section className="card p-5">
-        <div className="mb-4 flex flex-wrap gap-3">
-          <select className="input max-w-48" value={filters.status} onChange={(e) => setFilters({ ...filters, status: e.target.value })}>
-            <option value="">All statuses</option>
-            {STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {formatLabel(status)}
-              </option>
-            ))}
-          </select>
-          <input className="input max-w-48" type="date" value={filters.date} onChange={(e) => setFilters({ ...filters, date: e.target.value })} />
-          <input
-            className="input max-w-xs"
-            placeholder="Search plate or customer"
-            value={filters.q}
-            onChange={(e) => setFilters({ ...filters, q: e.target.value })}
-          />
+      <section className="card overflow-hidden">
+        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line p-5">
+          <div>
+            <h2 className="font-display text-2xl text-fg">Appointments</h2>
+            <p className="text-sm text-mist">{bookings.length} booking{bookings.length === 1 ? "" : "s"} in this view</p>
+          </div>
+          <div className="grid w-full gap-3 sm:grid-cols-3 lg:w-auto lg:min-w-[36rem]">
+            <StatusSelect
+              className="w-full"
+              value={filters.status}
+              statuses={STATUSES}
+              includeAll
+              onChange={(status) => setFilters({ ...filters, status })}
+            />
+            <input
+              className="input"
+              type="date"
+              value={filters.date}
+              onChange={(e) => setFilters({ ...filters, date: e.target.value })}
+            />
+            <input
+              className="input"
+              placeholder="Search plate or customer"
+              value={filters.q}
+              onChange={(e) => setFilters({ ...filters, q: e.target.value })}
+            />
+          </div>
         </div>
         <div className="overflow-auto">
           <table className="min-w-full text-left text-sm">
-            <thead className="text-mist">
+            <thead className="bg-canvas text-xs uppercase tracking-wide text-mist">
               <tr>
-                <th className="py-2">When</th>
-                <th>Customer</th>
-                <th>Plate</th>
-                <th>Package</th>
-                <th>Center</th>
-                <th>Status</th>
+                <th className="px-3 py-3 font-medium">When</th>
+                <th className="px-3 py-3 font-medium">Customer</th>
+                <th className="px-3 py-3 font-medium">Vehicle</th>
+                <th className="px-3 py-3 font-medium">Service</th>
+                <th className="px-3 py-3 font-medium">Center</th>
+                <th className="px-3 py-3 font-medium">Status</th>
               </tr>
             </thead>
             <tbody>
-              {bookings.map((booking) => (
-                <tr key={booking.id} className="border-t border-line">
-                  <td className="py-3">
-                    {booking.scheduled_date} {booking.time_slot}
+              {bookings.length === 0 && (
+                <tr>
+                  <td className="px-3 py-8 text-sm text-mist" colSpan={6}>
+                    No bookings match these filters.
                   </td>
-                  <td>{booking.customer_name}</td>
-                  <td>{booking.license_plate}</td>
-                  <td>{bookingServiceNames(booking)}</td>
-                  <td>{booking.center?.name}</td>
-                  <td>
-                    <div className="flex min-w-48 flex-col items-start gap-2 py-2">
-                      <StatusBadge status={booking.status} />
-                      <select
-                        className="input min-w-40"
-                        value={booking.status}
-                        onChange={(e) => updateStatus(booking.id, e.target.value)}
-                      >
-                        {STATUSES.map((status) => (
-                          <option key={status} value={status}>
-                            {formatLabel(status)}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
+                </tr>
+              )}
+              {bookings.map((booking) => (
+                <tr key={booking.id} className="border-t border-line align-middle hover:bg-canvas/80">
+                  <td className="whitespace-nowrap px-3 py-3">
+                    <p className="font-medium text-fg">{booking.scheduled_date}</p>
+                    <p className="text-xs text-mist">{booking.time_slot}</p>
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-3">
+                    <p className="font-medium text-fg">{booking.customer_name}</p>
+                    <p className="text-xs text-mist">#{booking.id}</p>
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-3 text-fg">{booking.license_plate}</td>
+                  <td className="max-w-[11rem] px-3 py-3 text-fg">{bookingServiceNames(booking)}</td>
+                  <td className="max-w-[9rem] px-3 py-3 text-mist">{booking.center?.name}</td>
+                  <td className="px-3 py-3">
+                    <StatusSelect
+                      value={booking.status}
+                      statuses={STATUSES}
+                      onChange={(status) => updateStatus(booking.id, status)}
+                    />
                   </td>
                 </tr>
               ))}
@@ -127,49 +136,31 @@ export default function AdminDashboard() {
         </div>
       </section>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <section className="card p-5">
-          <h2 className="font-display text-2xl text-fg">Customer & vehicle directory</h2>
-          <div className="mt-4 space-y-4">
-            {customers.map((customer) => (
-              <article key={customer.id} className="rounded-xl border border-line p-4">
-                <p className="font-semibold">{customer.name}</p>
-                <p className="text-sm text-mist">{customer.email}</p>
-                <ul className="mt-2 text-sm">
-                  {customer.vehicles.map((vehicle) => (
-                    <li key={vehicle.id}>
-                      {vehicle.make} {vehicle.model} · {vehicle.license_plate} · {vehicle.current_mileage_km.toLocaleString()} km
-                    </li>
-                  ))}
-                </ul>
-              </article>
-            ))}
-          </div>
-        </section>
-        <section className="card p-5">
-          <h2 className="font-display text-2xl text-fg">AI model health</h2>
-          {metrics && (
-            <div className="mt-4 space-y-3 text-sm">
+      <section className="card p-5">
+        <h2 className="font-display text-2xl text-fg">AI model health</h2>
+        {metrics && (
+          <div className="mt-4 grid gap-6 lg:grid-cols-[16rem_1fr]">
+            <div className="space-y-3 text-sm">
               <p>Accuracy: {(metrics.accuracy * 100).toFixed(1)}%</p>
               <p>F1-score: {(metrics.f1_score * 100).toFixed(1)}%</p>
               <p>Active LLM provider: {formatLabel(metrics.ai_provider)}</p>
-              <div className="space-y-2">
-                {Object.entries(metrics.feature_importances || {}).map(([name, value]) => (
-                  <div key={name}>
-                    <div className="flex justify-between text-xs text-mist">
-                      <span>{formatLabel(name)}</span>
-                      <span>{(value * 100).toFixed(1)}%</span>
-                    </div>
-                    <div className="h-2 rounded-full bg-track">
-                      <div className="h-2 rounded-full bg-amber" style={{ width: `${value * 100}%` }} />
-                    </div>
-                  </div>
-                ))}
-              </div>
             </div>
-          )}
-        </section>
-      </div>
+            <div className="space-y-2">
+              {Object.entries(metrics.feature_importances || {}).map(([name, value]) => (
+                <div key={name}>
+                  <div className="flex justify-between text-xs text-mist">
+                    <span>{formatLabel(name)}</span>
+                    <span>{(value * 100).toFixed(1)}%</span>
+                  </div>
+                  <div className="h-2 rounded-full bg-track">
+                    <div className="h-2 rounded-full bg-amber" style={{ width: `${value * 100}%` }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import { Car, Gauge, LayoutDashboard, LogOut, Shield, Sparkles } from "lucide-react";
+import { Car, Gauge, LayoutDashboard, LogOut, Shield, Sparkles, Users } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useNotifications } from "../context/NotificationContext";
 import Logo from "./Logo";
@@ -17,7 +17,12 @@ export default function Layout() {
   const { user, logout, isAdmin } = useAuth();
   const { toast } = useNotifications();
   const navigate = useNavigate();
-  const links = isAdmin ? [{ to: "/admin", label: "Admin", icon: Shield }] : customerLinks;
+  const links = isAdmin
+    ? [
+        { to: "/admin", label: "Operations", icon: Shield, end: true },
+        { to: "/admin/directory", label: "Customers & vehicles", icon: Users },
+      ]
+    : customerLinks;
 
   return (
     <div className="min-h-screen bg-canvas md:flex">
@@ -30,6 +35,7 @@ export default function Layout() {
               <NavLink
                 key={link.to}
                 to={link.to}
+                end={Boolean(link.end)}
                 className={({ isActive }) =>
                   `btn justify-start ${isActive ? "bg-amber text-carbon" : "text-slate-200 hover:bg-white/10"}`
                 }
@@ -82,6 +88,7 @@ export default function Layout() {
               <NavLink
                 key={link.to}
                 to={link.to}
+                end={Boolean(link.end)}
                 className={({ isActive }) =>
                   `btn whitespace-nowrap ${isActive ? "bg-amber text-carbon" : "btn-ghost"}`
                 }

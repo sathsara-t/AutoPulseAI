@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import Layout from "./components/Layout";
 import { useAuth } from "./context/AuthContext";
 import AdminDashboard from "./pages/AdminDashboard";
+import AdminDirectory from "./pages/AdminDirectory";
 import AIAdvisor from "./pages/AIAdvisor";
 import BookService from "./pages/BookService";
 import CustomerDashboard from "./pages/CustomerDashboard";
@@ -44,6 +45,7 @@ export default function App() {
         }
       >
         <Route path="/admin" element={<AdminDashboard />} />
+        <Route path="/admin/directory" element={<AdminDirectory />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
