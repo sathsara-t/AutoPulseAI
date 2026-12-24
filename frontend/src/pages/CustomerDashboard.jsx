@@ -6,9 +6,27 @@ import StatusStepper from "../components/StatusStepper";
 import { useNotifications } from "../context/NotificationContext";
 import { bookingServiceNames } from "../utils/booking";
 
+const IN_PROGRESS_STATUSES = ["checked_in", "in_progress", "quality_check", "ready"];
+
+const BOOKING_FILTERS = [
+  { id: "all", label: "All" },
+  { id: "booked", label: "Booked" },
+  { id: "in_progress", label: "In progress" },
+  { id: "completed", label: "Completed" },
+];
+
+function matchesBookingFilter(booking, filter) {
+  if (filter === "all") return true;
+  if (filter === "booked") return booking.status === "booked";
+  if (filter === "in_progress") return IN_PROGRESS_STATUSES.includes(booking.status);
+  if (filter === "completed") return booking.status === "completed";
+  return true;
+}
+
 export default function CustomerDashboard() {
   const [vehicles, setVehicles] = useState([]);
   const [bookings, setBookings] = useState([]);
+  const [bookingFilter, setBookingFilter] = useState("all");
   const { liveStatus } = useNotifications();
 
   const load = async () => {
@@ -40,6 +58,12 @@ export default function CustomerDashboard() {
   const active = [...bookings]
     .filter((booking) => !["completed", "cancelled"].includes(booking.status))
     .sort((a, b) => (statusRank[b.status] || 0) - (statusRank[a.status] || 0))[0];
+
+  const filteredBookings = bookings.filter((booking) => matchesBookingFilter(booking, bookingFilter));
+  const filterCounts = BOOKING_FILTERS.reduce((counts, filter) => {
+    counts[filter.id] = bookings.filter((booking) => matchesBookingFilter(booking, filter.id)).length;
+    return counts;
+  }, {});
 
   return (
     <div className="space-y-6">
@@ -88,10 +112,35 @@ export default function CustomerDashboard() {
       )}
 
       <section className="card p-6">
-        <h2 className="font-display text-2xl text-fg">Booking summaries</h2>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <h2 className="font-display text-2xl text-fg">Booking summaries</h2>
+          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter bookings">
+            {BOOKING_FILTERS.map((filter) => {
+              const selected = bookingFilter === filter.id;
+              return (
+                <button
+                  key={filter.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  className={`rounded-full px-3 py-1.5 text-sm font-semibold transition ${
+                    selected ? "bg-amber text-carbon" : "border border-line bg-panel text-fg hover:border-amber"
+                  }`}
+                  onClick={() => setBookingFilter(filter.id)}
+                >
+                  {filter.label}
+                  <span className={`ml-1.5 ${selected ? "text-carbon/70" : "text-mist"}`}>{filterCounts[filter.id]}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
         <div className="mt-4 space-y-3">
           {bookings.length === 0 && <p className="text-sm text-mist">No bookings yet.</p>}
-          {bookings.map((booking) => (
+          {bookings.length > 0 && filteredBookings.length === 0 && (
+            <p className="text-sm text-mist">No bookings in this filter.</p>
+          )}
+          {filteredBookings.map((booking) => (
             <article key={booking.id} className="rounded-xl border border-line p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>

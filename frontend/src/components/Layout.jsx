@@ -52,20 +52,31 @@ export default function Layout() {
               <Logo to="/" compact />
             </div>
             <p className="hidden text-sm text-mist md:block">Precision workshop dashboard</p>
-            <div className="flex items-center gap-2">
-              <ThemeToggle />
-              <NotificationBell />
-              <button
-                className="btn-ghost px-3"
-                onClick={() => {
-                  logout();
-                  navigate("/login");
-                }}
-              >
-                <LogOut size={16} />
-              </button>
+            <div className="flex min-w-0 items-center gap-5 md:gap-8">
+              {user?.name && (
+                <p className="hidden max-w-[14rem] truncate text-right text-sm font-medium text-fg md:block">
+                  Hello {user.name}
+                </p>
+              )}
+              {user?.name && <span className="hidden h-7 w-px bg-line md:block" aria-hidden="true" />}
+              <div className="flex items-center gap-4">
+                <ThemeToggle />
+                <NotificationBell />
+                <button
+                  className="btn-ghost px-3"
+                  onClick={() => {
+                    logout();
+                    navigate("/login");
+                  }}
+                >
+                  <LogOut size={16} />
+                </button>
+              </div>
             </div>
           </div>
+          {user?.name && (
+            <p className="px-4 pb-3 text-right text-sm font-medium text-fg md:hidden">Hello {user.name}</p>
+          )}
           <nav className="flex gap-2 overflow-auto px-4 pb-3 md:hidden">
             {links.map((link) => (
               <NavLink
