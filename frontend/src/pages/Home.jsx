@@ -30,7 +30,7 @@ const features = [
 ];
 
 const steps = [
-  { n: "01", title: "Add the car", text: "Save mileage, driving habit, and last service details in the garage." },
+  { n: "01", title: "Add the car", text: "Save mileage, driving habit, and last service details in My Vehicles." },
   { n: "02", title: "Read the AI pulse", text: "Get urgency, recommended packages, and predictive alerts in one card." },
   { n: "03", title: "Book a live slot", text: "Pick a nearby center, confirm an open hour, and track the job to pickup." },
 ];

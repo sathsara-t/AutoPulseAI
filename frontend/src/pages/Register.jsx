@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Logo from "../components/Logo";
+import PasswordInput from "../components/PasswordInput";
 import ThemeToggle from "../components/ThemeToggle";
 import { useAuth } from "../context/AuthContext";
+import { missingFieldMessage } from "../utils/forms";
 
 export default function Register() {
   const { register } = useAuth();
@@ -20,6 +22,16 @@ export default function Register() {
   const onSubmit = async (event) => {
     event.preventDefault();
     setError("");
+    const missing = missingFieldMessage([
+      { label: "full name", value: form.name },
+      { label: "email", value: form.email },
+      { label: "password", value: form.password },
+      { label: "confirm password", value: form.confirmPassword },
+    ]);
+    if (missing) {
+      setError(missing);
+      return;
+    }
     if (form.password.length < 6) {
       setError("Password must be at least 6 characters.");
       return;
@@ -50,7 +62,7 @@ export default function Register() {
       <div className="absolute right-4 top-4">
         <ThemeToggle />
       </div>
-      <form className="card w-full max-w-md p-8" onSubmit={onSubmit}>
+      <form className="card w-full max-w-md p-8" onSubmit={onSubmit} noValidate>
         <Logo compact />
         <h1 className="mt-6 font-display text-4xl text-fg">Create account</h1>
         <p className="mt-2 text-sm text-mist">Register to save vehicles, book services, and track workshop progress.</p>
@@ -86,9 +98,8 @@ export default function Register() {
         </label>
         <label className="mt-4 block text-sm">
           Password
-          <input
-            className="input mt-1"
-            type="password"
+          <PasswordInput
+            className="mt-1"
             autoComplete="new-password"
             value={form.password}
             onChange={(e) => setForm({ ...form, password: e.target.value })}
@@ -98,9 +109,8 @@ export default function Register() {
         </label>
         <label className="mt-4 block text-sm">
           Confirm password
-          <input
-            className="input mt-1"
-            type="password"
+          <PasswordInput
+            className="mt-1"
             autoComplete="new-password"
             value={form.confirmPassword}
             onChange={(e) => setForm({ ...form, confirmPassword: e.target.value })}

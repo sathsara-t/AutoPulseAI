@@ -9,7 +9,7 @@ import ThemeToggle from "./ThemeToggle";
 
 const customerLinks = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { to: "/garage", label: "My Garage", icon: Car },
+  { to: "/garage", label: "My Vehicles", icon: Car },
   { to: "/ai", label: "AI Advisor", icon: Sparkles },
   { to: "/book", label: "Book Service", icon: Gauge },
 ];

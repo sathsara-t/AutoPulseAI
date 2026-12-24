@@ -20,7 +20,10 @@ export default function AIAdvisor() {
   }, []);
 
   const run = async () => {
-    if (!vehicleId) return;
+    if (!vehicleId) {
+      setError("Please fill in vehicle.");
+      return;
+    }
     setLoading(true);
     setError("");
     try {
@@ -42,7 +45,8 @@ export default function AIAdvisor() {
       <div className="card flex flex-wrap items-end gap-3 p-5">
         <label className="min-w-64 flex-1 text-sm">
           Vehicle
-          <select className="input mt-1" value={vehicleId} onChange={(e) => setVehicleId(e.target.value)}>
+          <select className="input mt-1" value={vehicleId} onChange={(e) => setVehicleId(e.target.value)} required>
+            <option value="">Select a vehicle</option>
             {vehicles.map((vehicle) => (
               <option key={vehicle.id} value={vehicle.id}>
                 {vehicle.make} {vehicle.model} · {vehicle.license_plate}

@@ -27,6 +27,7 @@ export default function CustomerDashboard() {
   const [vehicles, setVehicles] = useState([]);
   const [bookings, setBookings] = useState([]);
   const [bookingFilter, setBookingFilter] = useState("all");
+  const [selectedBookingId, setSelectedBookingId] = useState(null);
   const { liveStatus } = useNotifications();
 
   const load = async () => {
@@ -48,16 +49,12 @@ export default function CustomerDashboard() {
     );
   }, [liveStatus]);
 
-  const statusRank = {
-    ready: 5,
-    quality_check: 4,
-    in_progress: 3,
-    checked_in: 2,
-    booked: 1,
-  };
-  const active = [...bookings]
-    .filter((booking) => !["completed", "cancelled"].includes(booking.status))
-    .sort((a, b) => (statusRank[b.status] || 0) - (statusRank[a.status] || 0))[0];
+  const openBookings = bookings.filter((item) => !["completed", "cancelled"].includes(item.status));
+  const today = new Date().toISOString().slice(0, 10);
+  const upcomingBookings = openBookings.filter((item) => item.scheduled_date >= today);
+  const nextAppointment = [...(upcomingBookings.length ? upcomingBookings : openBookings)].sort((a, b) =>
+    `${a.scheduled_date} ${a.time_slot}`.localeCompare(`${b.scheduled_date} ${b.time_slot}`)
+  )[0];
 
   const filteredBookings = bookings.filter((booking) => matchesBookingFilter(booking, bookingFilter));
   const filterCounts = BOOKING_FILTERS.reduce((counts, filter) => {
@@ -84,32 +81,15 @@ export default function CustomerDashboard() {
         </div>
         <div className="card p-5">
           <p className="text-sm text-mist">Open bookings</p>
-          <p className="mt-2 font-display text-4xl text-fg">
-            {bookings.filter((item) => !["completed", "cancelled"].includes(item.status)).length}
-          </p>
+          <p className="mt-2 font-display text-4xl text-fg">{openBookings.length}</p>
         </div>
         <div className="card p-5">
           <p className="text-sm text-mist">Next appointment</p>
           <p className="mt-2 text-lg text-fg">
-            {active ? `${active.scheduled_date} · ${active.time_slot}` : "None scheduled"}
+            {nextAppointment ? `${nextAppointment.scheduled_date} · ${nextAppointment.time_slot}` : "None scheduled"}
           </p>
         </div>
       </div>
-
-      {active && (
-        <section className="card p-6">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="font-display text-2xl text-fg">Live service progress</h2>
-              <p className="text-sm text-mist">
-                {active.vehicle?.make} {active.vehicle?.model} · {bookingServiceNames(active)} · {active.center?.name}
-              </p>
-            </div>
-            <StatusBadge status={active.status} />
-          </div>
-          <StatusStepper status={active.status} />
-        </section>
-      )}
 
       <section className="card p-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
@@ -140,28 +120,52 @@ export default function CustomerDashboard() {
           {bookings.length > 0 && filteredBookings.length === 0 && (
             <p className="text-sm text-mist">No bookings in this filter.</p>
           )}
-          {filteredBookings.map((booking) => (
-            <article key={booking.id} className="rounded-xl border border-line p-4">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <p className="text-xs uppercase tracking-[0.18em] text-amber">Booking #{booking.id}</p>
-                  <p className="mt-1 font-semibold text-fg">{bookingServiceNames(booking)}</p>
-                  <p className="text-sm text-mist">
-                    {booking.vehicle?.make} {booking.vehicle?.model} · {booking.license_plate}
-                  </p>
-                  <p className="text-sm text-mist">
-                    {booking.center?.name} · {booking.scheduled_date} · {booking.time_slot}
-                  </p>
-                </div>
-                <div className="text-right">
-                  <StatusBadge status={booking.status} />
-                  <p className="mt-2 text-sm font-medium text-fg">
-                    LKR {Number(booking.total_price).toLocaleString()}
-                  </p>
-                </div>
-              </div>
-            </article>
-          ))}
+          {filteredBookings.map((booking) => {
+            const selected = booking.id === selectedBookingId;
+            return (
+              <article
+                key={booking.id}
+                className={`overflow-hidden rounded-xl border transition ${
+                  selected ? "border-amber bg-amber/10" : "border-line"
+                }`}
+              >
+                <button
+                  type="button"
+                  className="w-full p-4 text-left"
+                  aria-expanded={selected}
+                  onClick={() => setSelectedBookingId(selected ? null : booking.id)}
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <p className="text-xs uppercase tracking-[0.18em] text-amber">Booking #{booking.id}</p>
+                      <p className="mt-1 font-semibold text-fg">{bookingServiceNames(booking)}</p>
+                      <p className="text-sm text-mist">
+                        {booking.vehicle?.make} {booking.vehicle?.model} · {booking.license_plate}
+                      </p>
+                      <p className="text-sm text-mist">
+                        {booking.center?.name} · {booking.scheduled_date} · {booking.time_slot}
+                      </p>
+                      <p className="mt-2 text-xs font-semibold text-amber">
+                        {selected ? "Click to hide live progress" : "Click to view live progress"}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <StatusBadge status={booking.status} />
+                      <p className="mt-2 text-sm font-medium text-fg">
+                        LKR {Number(booking.total_price).toLocaleString()}
+                      </p>
+                    </div>
+                  </div>
+                </button>
+                {selected && (
+                  <div className="border-t border-amber/30 px-4 pb-4 pt-4">
+                    <p className="mb-3 text-sm font-semibold text-fg">Live service progress</p>
+                    <StatusStepper status={booking.status} />
+                  </div>
+                )}
+              </article>
+            );
+          })}
         </div>
       </section>
 

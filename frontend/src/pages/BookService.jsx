@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import api from "../api/client";
 import ServiceMap from "../components/ServiceMap";
 import { apiErrorMessage, bookingServiceNames, localISODate } from "../utils/booking";
+import { missingFieldMessage } from "../utils/forms";
 
 const COLOMBO = { lat: 6.9271, lng: 79.8612 };
 
@@ -42,10 +43,6 @@ export default function BookService() {
     [packages, form.package_ids]
   );
   const totalPrice = selectedPackages.reduce((sum, pkg) => sum + Number(pkg.base_price || 0), 0);
-  const canConfirm = Boolean(
-    form.vehicle_id && form.center_id && form.package_ids.length && form.scheduled_date && form.time_slot && !submitting
-  );
-
   const loadNearby = async (coords, selectNearest = false) => {
     const { data } = await api.get("/centers/nearby", { params: { lat: coords.lat, lng: coords.lng } });
     setCenters(data);
@@ -138,8 +135,15 @@ export default function BookService() {
   const submit = async (event) => {
     event.preventDefault();
     setError("");
-    if (!canConfirm) {
-      setError("Select a vehicle, at least one service, a center, and a future time slot.");
+    const missing = missingFieldMessage([
+      { label: "vehicle", value: form.vehicle_id },
+      { label: "at least one service", value: form.package_ids },
+      { label: "service center", value: form.center_id },
+      { label: "date", value: form.scheduled_date },
+      { label: "time slot", value: form.time_slot },
+    ]);
+    if (missing) {
+      setError(missing);
       return;
     }
     setSubmitting(true);
@@ -279,16 +283,16 @@ export default function BookService() {
         ))}
       </div>
 
-      <form className="card grid gap-3 p-5 md:grid-cols-2" onSubmit={submit}>
+      <form className="card grid gap-3 p-5 md:grid-cols-2" onSubmit={submit} noValidate>
         {loadError && <p className="text-sm text-rose-600 md:col-span-2">{loadError}</p>}
         {ready && vehicles.length === 0 && (
           <div className="rounded-xl border border-line bg-canvas p-4 md:col-span-2">
             <p className="font-semibold text-fg">Add a vehicle before booking</p>
             <p className="mt-1 text-sm text-mist">
-              Your garage is empty, so the vehicle list has nothing to show. Add a car in My Garage, then return here.
+              Your vehicle list is empty. Add a car in My Vehicles, then return here.
             </p>
             <Link className="btn-primary mt-3" to="/garage">
-              Go to My Garage
+              Go to My Vehicles
             </Link>
           </div>
         )}
@@ -302,7 +306,7 @@ export default function BookService() {
             required
           >
             <option value="">
-              {!ready ? "Loading vehicles..." : vehicles.length ? "Select a vehicle" : "No vehicles in your garage"}
+              {!ready ? "Loading vehicles..." : vehicles.length ? "Select a vehicle" : "No vehicles saved yet"}
             </option>
             {vehicles.map((vehicle) => (
               <option key={vehicle.id} value={vehicle.id}>
@@ -402,12 +406,7 @@ export default function BookService() {
           </div>
         )}
         {error && <p className="text-sm text-rose-600 md:col-span-2">{error}</p>}
-        {!canConfirm && (
-          <p className="text-sm text-mist md:col-span-2">
-            Confirm booking stays unavailable until a vehicle, at least one service, and a future time slot are selected.
-          </p>
-        )}
-        <button className="btn-primary md:col-span-2" type="submit" disabled={!canConfirm}>
+        <button className="btn-primary md:col-span-2" type="submit" disabled={submitting}>
           {submitting ? "Confirming..." : "Confirm booking"}
         </button>
       </form>

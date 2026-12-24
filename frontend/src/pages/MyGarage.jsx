@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { X } from "lucide-react";
 import api from "../api/client";
 import CarCard from "../components/CarCard";
 import SearchSelect from "../components/SearchSelect";
 import { VEHICLE_MAKES, modelsForMake } from "../data/vehicleCatalog";
+import { missingFieldMessage } from "../utils/forms";
 
 const emptyForm = {
   make: "",
@@ -25,6 +27,8 @@ export default function MyGarage() {
   const [mileageVehicle, setMileageVehicle] = useState(null);
   const [mileage, setMileage] = useState("");
   const [error, setError] = useState("");
+  const [mileageError, setMileageError] = useState("");
+  const [addedVehicle, setAddedVehicle] = useState(null);
 
   const load = async () => {
     const { data } = await api.get("/vehicles");
@@ -32,12 +36,33 @@ export default function MyGarage() {
   };
 
   useEffect(() => {
-    load().catch(() => setError("Could not load garage"));
+    load().catch(() => setError("Could not load vehicles"));
   }, []);
+
+  useEffect(() => {
+    if (!addedVehicle) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") setAddedVehicle(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [addedVehicle]);
 
   const save = async (event) => {
     event.preventDefault();
     setError("");
+    const missing = missingFieldMessage([
+      { label: "make", value: form.make },
+      { label: "model", value: form.model },
+      { label: "license plate", value: form.license_plate },
+      { label: "year", value: form.year },
+      { label: "current mileage", value: form.current_mileage_km },
+      { label: "driving habit", value: form.driving_habit },
+    ]);
+    if (missing) {
+      setError(missing);
+      return;
+    }
     const payload = {
       ...form,
       year: Number(form.year),
@@ -49,7 +74,8 @@ export default function MyGarage() {
       if (editing) {
         await api.put(`/vehicles/${editing.id}`, payload);
       } else {
-        await api.post("/vehicles", payload);
+        const { data } = await api.post("/vehicles", payload);
+        setAddedVehicle(data);
       }
       setForm(emptyForm);
       setEditing(null);
@@ -61,6 +87,12 @@ export default function MyGarage() {
 
   const updateMileage = async (event) => {
     event.preventDefault();
+    setMileageError("");
+    const missing = missingFieldMessage([{ label: "current mileage", value: mileage }]);
+    if (missing) {
+      setMileageError(missing);
+      return;
+    }
     try {
       await api.patch(`/vehicles/${mileageVehicle.id}/mileage`, {
         current_mileage_km: Number(mileage),
@@ -68,19 +100,19 @@ export default function MyGarage() {
       setMileageVehicle(null);
       await load();
     } catch (err) {
-      setError(err.response?.data?.detail || "Could not update mileage");
+      setMileageError(err.response?.data?.detail || "Could not update mileage");
     }
   };
 
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-xs uppercase tracking-[0.22em] text-amber">My Garage</p>
+        <p className="text-xs uppercase tracking-[0.22em] text-amber">My Vehicles</p>
         <h1 className="font-display text-4xl text-fg">Manage your vehicles</h1>
       </div>
       {error && <p className="text-sm text-rose-600">{error}</p>}
 
-      <form className="card grid gap-3 p-5 md:grid-cols-3" onSubmit={save}>
+      <form className="card grid gap-3 p-5 md:grid-cols-3" onSubmit={save} noValidate>
         <SearchSelect
           placeholder="Make (e.g. Toyota)"
           value={form.make}
@@ -130,7 +162,12 @@ export default function MyGarage() {
           onChange={(e) => setForm({ ...form, current_mileage_km: e.target.value })}
           required
         />
-        <select className="input" value={form.driving_habit} onChange={(e) => setForm({ ...form, driving_habit: e.target.value })}>
+        <select
+          className="input"
+          value={form.driving_habit}
+          onChange={(e) => setForm({ ...form, driving_habit: e.target.value })}
+          required
+        >
           <option value="city">City</option>
           <option value="highway">Highway</option>
           <option value="mixed">Mixed</option>
@@ -169,6 +206,7 @@ export default function MyGarage() {
             onMileage={(item) => {
               setMileageVehicle(item);
               setMileage(String(item.current_mileage_km));
+              setMileageError("");
             }}
             onEdit={(item) => {
               setEditing(item);
@@ -191,9 +229,43 @@ export default function MyGarage() {
         ))}
       </div>
 
+      {addedVehicle && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-carbon/50 p-4"
+          onClick={() => setAddedVehicle(null)}
+        >
+          <section
+            className="card relative w-full max-w-md border-live/40 bg-panel p-6"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="vehicle-added-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              className="absolute right-4 top-4 rounded-lg p-1 text-mist hover:bg-track hover:text-fg"
+              type="button"
+              aria-label="Close confirmation"
+              onClick={() => setAddedVehicle(null)}
+            >
+              <X size={18} />
+            </button>
+            <p className="text-xs uppercase tracking-[0.22em] text-live">Vehicle added</p>
+            <h2 id="vehicle-added-title" className="mt-2 font-display text-3xl text-fg">
+              Vehicle added successfully
+            </h2>
+            <p className="mt-2 text-sm text-mist">
+              {addedVehicle.make} {addedVehicle.model} · {addedVehicle.license_plate} is now saved in My Vehicles.
+            </p>
+            <button className="btn-primary mt-5" type="button" onClick={() => setAddedVehicle(null)}>
+              Done
+            </button>
+          </section>
+        </div>
+      )}
+
       {mileageVehicle && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 p-4">
-          <form className="card w-full max-w-md p-6" onSubmit={updateMileage}>
+          <form className="card w-full max-w-md p-6" onSubmit={updateMileage} noValidate>
             <h2 className="font-display text-2xl">Update mileage</h2>
             <p className="mt-1 text-sm text-mist">
               Saving a new reading runs a fresh predictive maintenance check.
@@ -205,7 +277,9 @@ export default function MyGarage() {
               placeholder="Current km (e.g. 45000)"
               value={mileage}
               onChange={(e) => setMileage(e.target.value)}
+              required
             />
+            {mileageError && <p className="mt-2 text-sm text-rose-600">{mileageError}</p>}
             <div className="mt-4 flex gap-2">
               <button className="btn-primary">Save and check</button>
               <button type="button" className="btn-ghost" onClick={() => setMileageVehicle(null)}>
