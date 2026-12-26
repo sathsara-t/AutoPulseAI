@@ -4,6 +4,7 @@ import Logo from "../components/Logo";
 import PasswordInput from "../components/PasswordInput";
 import ThemeToggle from "../components/ThemeToggle";
 import { useAuth } from "../context/AuthContext";
+import { apiErrorMessage } from "../utils/booking";
 import { missingFieldMessage } from "../utils/forms";
 
 export default function Register() {
@@ -17,7 +18,20 @@ export default function Register() {
     confirmPassword: "",
   });
   const [error, setError] = useState("");
+  const [phoneError, setPhoneError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  const onPhoneChange = (event) => {
+    const raw = event.target.value;
+    const enteredDigits = raw.replace(/\D/g, "");
+    const digits = enteredDigits.slice(0, 10);
+    if (raw !== enteredDigits) {
+      setPhoneError("Phone number must contain only numbers.");
+    } else {
+      setPhoneError("");
+    }
+    setForm((current) => ({ ...current, phone: digits }));
+  };
 
   const onSubmit = async (event) => {
     event.preventDefault();
@@ -40,6 +54,11 @@ export default function Register() {
       setError("Passwords do not match.");
       return;
     }
+    const phone = form.phone.trim();
+    if (phone.length !== 10 || phoneError) {
+      setPhoneError("Phone number must be exactly 10 digits.");
+      return;
+    }
     setLoading(true);
     try {
       await register({
@@ -50,8 +69,7 @@ export default function Register() {
       });
       navigate("/dashboard");
     } catch (err) {
-      const detail = err.response?.data?.detail;
-      setError(typeof detail === "string" ? detail : "Unable to create account");
+      setError(apiErrorMessage(err, "Unable to create account"));
     } finally {
       setLoading(false);
     }
@@ -92,9 +110,21 @@ export default function Register() {
           <input
             className="input mt-1"
             type="tel"
+            inputMode="numeric"
+            autoComplete="tel"
+            maxLength={10}
+            aria-invalid={Boolean(phoneError)}
+            aria-describedby={phoneError ? "phone-error" : undefined}
+            placeholder="10-digit phone number"
             value={form.phone}
-            onChange={(e) => setForm({ ...form, phone: e.target.value })}
+            onChange={onPhoneChange}
+            required
           />
+          {phoneError && (
+            <p id="phone-error" className="mt-1 text-sm text-rose-600">
+              {phoneError}
+            </p>
+          )}
         </label>
         <label className="mt-4 block text-sm">
           Password

@@ -4,7 +4,7 @@ import api from "../api/client";
 import StatusBadge from "../components/StatusBadge";
 import StatusStepper from "../components/StatusStepper";
 import { useNotifications } from "../context/NotificationContext";
-import { bookingServiceNames } from "../utils/booking";
+import { apiErrorMessage, bookingServiceNames } from "../utils/booking";
 
 const IN_PROGRESS_STATUSES = ["checked_in", "in_progress", "quality_check", "ready"];
 
@@ -28,6 +28,9 @@ export default function CustomerDashboard() {
   const [bookings, setBookings] = useState([]);
   const [bookingFilter, setBookingFilter] = useState("all");
   const [selectedBookingId, setSelectedBookingId] = useState(null);
+  const [pendingDelete, setPendingDelete] = useState(null);
+  const [actionError, setActionError] = useState("");
+  const [deleting, setDeleting] = useState(false);
   const { liveStatus } = useNotifications();
 
   const load = async () => {
@@ -55,6 +58,22 @@ export default function CustomerDashboard() {
   const nextAppointment = [...(upcomingBookings.length ? upcomingBookings : openBookings)].sort((a, b) =>
     `${a.scheduled_date} ${a.time_slot}`.localeCompare(`${b.scheduled_date} ${b.time_slot}`)
   )[0];
+
+  const removeBooking = async () => {
+    if (!pendingDelete) return;
+    setActionError("");
+    setDeleting(true);
+    try {
+      await api.delete(`/bookings/${pendingDelete.id}`);
+      if (selectedBookingId === pendingDelete.id) setSelectedBookingId(null);
+      setPendingDelete(null);
+      await load();
+    } catch (err) {
+      setActionError(apiErrorMessage(err, "Could not delete booking"));
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const filteredBookings = bookings.filter((booking) => matchesBookingFilter(booking, bookingFilter));
   const filterCounts = BOOKING_FILTERS.reduce((counts, filter) => {
@@ -115,6 +134,7 @@ export default function CustomerDashboard() {
             })}
           </div>
         </div>
+        {actionError && <p className="mt-3 text-sm text-rose-600">{actionError}</p>}
         <div className="mt-4 space-y-3">
           {bookings.length === 0 && <p className="text-sm text-mist">No bookings yet.</p>}
           {bookings.length > 0 && filteredBookings.length === 0 && (
@@ -157,6 +177,23 @@ export default function CustomerDashboard() {
                     </div>
                   </div>
                 </button>
+                {booking.status === "booked" && (
+                  <div className="flex flex-wrap gap-2 px-4 pb-4">
+                    <Link className="btn-ghost" to={`/book?edit=${booking.id}`}>
+                      Edit
+                    </Link>
+                    <button
+                      type="button"
+                      className="btn-ghost text-rose-600"
+                      onClick={() => {
+                        setActionError("");
+                        setPendingDelete(booking);
+                      }}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                )}
                 {selected && (
                   <div className="border-t border-amber/30 px-4 pb-4 pt-4">
                     <p className="mb-3 text-sm font-semibold text-fg">Live service progress</p>
@@ -183,6 +220,40 @@ export default function CustomerDashboard() {
           </article>
         ))}
       </section>
+
+      {pendingDelete && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-carbon/50 p-4"
+          onClick={() => {
+            if (!deleting) setPendingDelete(null);
+          }}
+        >
+          <section
+            className="card w-full max-w-md p-6"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-booking-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h2 id="delete-booking-title" className="font-display text-3xl text-fg">
+              Delete this booking?
+            </h2>
+            <p className="mt-2 text-sm text-mist">
+              Booking #{pendingDelete.id} for {pendingDelete.scheduled_date} at {pendingDelete.time_slot} will be
+              removed. This cannot be undone.
+            </p>
+            {actionError && <p className="mt-3 text-sm text-rose-600">{actionError}</p>}
+            <div className="mt-5 flex gap-2">
+              <button className="btn-primary" type="button" onClick={removeBooking} disabled={deleting}>
+                {deleting ? "Deleting..." : "Delete booking"}
+              </button>
+              <button className="btn-ghost" type="button" onClick={() => setPendingDelete(null)} disabled={deleting}>
+                Keep booking
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }

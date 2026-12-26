@@ -2,10 +2,74 @@
 
 from __future__ import annotations
 
+import re
 from datetime import date, datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
+
+from app.services.clock import today_colombo
+
+MIN_VEHICLE_YEAR = 1980
+PLATE_MAX_LENGTH = 12
+_PROVINCES = "WP|CP|SP|NP|EP|NC|NW|SG|UP"
+_PLATE = re.compile(rf"^((?:{_PROVINCES})?)([A-Z]{{2,3}}|\d{{2,3}})(\d{{4}})$")
+
+
+def canonical_sri_lankan_plate(value: str) -> str | None:
+    compact = re.sub(r"[\s-]", "", value.strip().upper())
+    if not compact or len(compact) > PLATE_MAX_LENGTH:
+        return None
+    match = _PLATE.fullmatch(compact)
+    if not match:
+        return None
+    province, series, number = match.groups()
+    body = f"{series}-{number}"
+    return f"{province} {body}" if province else body
+
+
+class VehicleRules(BaseModel):
+    @field_validator("year", check_fields=False)
+    @classmethod
+    def year_in_range(cls, value: int | None) -> int | None:
+        if value is None:
+            return None
+        current = today_colombo().year
+        if value < MIN_VEHICLE_YEAR or value > current:
+            raise ValueError(f"Year must be between {MIN_VEHICLE_YEAR} and {current}")
+        return value
+
+    @field_validator("license_plate", check_fields=False)
+    @classmethod
+    def sri_lankan_plate(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        plate = canonical_sri_lankan_plate(value)
+        if plate is None:
+            raise ValueError("Enter a Sri Lankan license plate, such as WP CAB-1234 or 253-1234")
+        return plate
+
+    @field_validator("last_service_date", check_fields=False)
+    @classmethod
+    def service_date_not_future(cls, value: date | None) -> date | None:
+        if value is not None and value > today_colombo():
+            raise ValueError("Last service date cannot be in the future")
+        return value
+
+    @field_validator("last_service_mileage_km", check_fields=False)
+    @classmethod
+    def service_km_not_negative(cls, value: int | None) -> int | None:
+        if value is not None and value < 0:
+            raise ValueError("Last service km cannot be negative")
+        return value
+
+    @model_validator(mode="after")
+    def service_km_within_current(self):
+        last_km = getattr(self, "last_service_mileage_km", None)
+        current_km = getattr(self, "current_mileage_km", None)
+        if last_km is not None and current_km is not None and last_km > current_km:
+            raise ValueError("Last service km cannot be greater than the current mileage")
+        return self
 
 
 class ORMModel(BaseModel):
@@ -22,7 +86,15 @@ class RegisterRequest(BaseModel):
     name: str = Field(min_length=2, max_length=120)
     email: EmailStr
     password: str = Field(min_length=6, max_length=72)
-    phone: str | None = None
+    phone: str
+
+    @field_validator("phone")
+    @classmethod
+    def phone_must_be_ten_digits(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned.isascii() or not cleaned.isdigit() or len(cleaned) != 10:
+            raise ValueError("Phone number must be exactly 10 digits")
+        return cleaned
 
 
 class LoginRequest(BaseModel):
@@ -39,27 +111,27 @@ class UserOut(ORMModel):
     created_at: datetime
 
 
-class VehicleCreate(BaseModel):
+class VehicleCreate(VehicleRules):
     make: str = Field(min_length=1, max_length=80)
     model: str = Field(min_length=1, max_length=80)
-    year: int = Field(ge=1980, le=2100)
-    license_plate: str = Field(min_length=2, max_length=32)
+    year: int
+    license_plate: str = Field(min_length=2, max_length=PLATE_MAX_LENGTH)
     current_mileage_km: int = Field(ge=0)
     driving_habit: Literal["city", "highway", "mixed"] = "mixed"
     last_service_date: date | None = None
-    last_service_mileage_km: int | None = Field(default=None, ge=0)
+    last_service_mileage_km: int | None = None
     service_history_notes: str | None = None
 
 
-class VehicleUpdate(BaseModel):
+class VehicleUpdate(VehicleRules):
     make: str | None = Field(default=None, min_length=1, max_length=80)
     model: str | None = Field(default=None, min_length=1, max_length=80)
-    year: int | None = Field(default=None, ge=1980, le=2100)
-    license_plate: str | None = Field(default=None, min_length=2, max_length=32)
+    year: int | None = None
+    license_plate: str | None = Field(default=None, min_length=2, max_length=PLATE_MAX_LENGTH)
     current_mileage_km: int | None = Field(default=None, ge=0)
     driving_habit: Literal["city", "highway", "mixed"] | None = None
     last_service_date: date | None = None
-    last_service_mileage_km: int | None = Field(default=None, ge=0)
+    last_service_mileage_km: int | None = None
     service_history_notes: str | None = None
 
 
