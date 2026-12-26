@@ -14,6 +14,7 @@ from app.database import Store, get_db
 from app.models import User
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
+oauth2_scheme_optional = OAuth2PasswordBearer(tokenUrl="/api/auth/login", auto_error=False)
 settings = get_settings()
 
 
@@ -54,6 +55,10 @@ def get_current_user(
     token: str = Depends(oauth2_scheme),
     db: Store = Depends(get_db),
 ) -> User:
+    return get_user_from_token(token, db)
+
+
+def get_user_from_token(token: str, db: Store) -> User:
     payload = decode_token(token)
     user_id = payload.get("sub")
     if user_id is None:
