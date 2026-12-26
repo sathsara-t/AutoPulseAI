@@ -33,20 +33,32 @@ def normalize_slot(time_slot: str) -> str:
     return value
 
 
-def active_booking_count(db: Store, center_id: int, scheduled_date: date, time_slot: str) -> int:
-    return db.count(
-        Booking,
-        {
-            "center_id": center_id,
-            "scheduled_date": scheduled_date.isoformat(),
-            "time_slot": time_slot,
-            "status": {"$in": list(ACTIVE_STATUSES)},
-        },
-    )
+def active_booking_count(
+    db: Store,
+    center_id: int,
+    scheduled_date: date,
+    time_slot: str,
+    exclude_booking_id: int | None = None,
+) -> int:
+    query: dict = {
+        "center_id": center_id,
+        "scheduled_date": scheduled_date.isoformat(),
+        "time_slot": time_slot,
+        "status": {"$in": list(ACTIVE_STATUSES)},
+    }
+    if exclude_booking_id is not None:
+        query["id"] = {"$ne": int(exclude_booking_id)}
+    return db.count(Booking, query)
 
 
-def remaining_capacity(db: Store, center: ServiceCenter, scheduled_date: date, time_slot: str) -> int:
-    used = active_booking_count(db, center.id, scheduled_date, time_slot)
+def remaining_capacity(
+    db: Store,
+    center: ServiceCenter,
+    scheduled_date: date,
+    time_slot: str,
+    exclude_booking_id: int | None = None,
+) -> int:
+    used = active_booking_count(db, center.id, scheduled_date, time_slot, exclude_booking_id)
     return max(0, center.max_slots_per_hour - used)
 
 
@@ -71,13 +83,18 @@ def slot_is_in_future(scheduled_date: date, time_slot: str, now: datetime | None
     return slot_datetime(scheduled_date, time_slot) > current
 
 
-def list_slots(db: Store, center: ServiceCenter, scheduled_date: date) -> list[dict]:
+def list_slots(
+    db: Store,
+    center: ServiceCenter,
+    scheduled_date: date,
+    exclude_booking_id: int | None = None,
+) -> list[dict]:
     slots = []
     current = now_colombo()
     for time_slot in hourly_slots():
         if not slot_is_in_future(scheduled_date, time_slot, current):
             continue
-        remaining = remaining_capacity(db, center, scheduled_date, time_slot)
+        remaining = remaining_capacity(db, center, scheduled_date, time_slot, exclude_booking_id)
         slots.append(
             {
                 "time_slot": time_slot,

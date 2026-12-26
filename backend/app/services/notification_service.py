@@ -155,6 +155,66 @@ async def notify_booking_created(db: Store, booking: Booking) -> list[Notificati
     return notes
 
 
+async def notify_booking_updated(db: Store, booking: Booking) -> list[Notification]:
+    services = _booking_service_names(db, booking)
+    when = f"{booking.scheduled_date.isoformat()} at {booking.time_slot}"
+    note = create_notification(
+        db,
+        user_id=booking.user_id,
+        booking_id=booking.id,
+        ntype="status_update",
+        title="Booking updated",
+        message=f"Your {services} booking was updated for {when}.",
+    )
+    notes = [note]
+    customer = db.get(User, booking.user_id)
+    vehicle = db.get(Vehicle, booking.vehicle_id)
+    customer_name = customer.name if customer else "A customer"
+    plate = vehicle.license_plate if vehicle else "a vehicle"
+    for admin in db.find(User, {"role": "admin"}):
+        notes.append(
+            create_notification(
+                db,
+                user_id=admin.id,
+                booking_id=booking.id,
+                ntype="status_update",
+                title="Booking updated",
+                message=f"{customer_name} updated the {services} booking for {plate} to {when}.",
+            )
+        )
+    return notes
+
+
+async def notify_booking_deleted(db: Store, booking: Booking) -> list[Notification]:
+    services = _booking_service_names(db, booking)
+    when = f"{booking.scheduled_date.isoformat()} at {booking.time_slot}"
+    note = create_notification(
+        db,
+        user_id=booking.user_id,
+        booking_id=booking.id,
+        ntype="status_update",
+        title="Booking deleted",
+        message=f"Your {services} booking for {when} was deleted.",
+    )
+    notes = [note]
+    customer = db.get(User, booking.user_id)
+    vehicle = db.get(Vehicle, booking.vehicle_id)
+    customer_name = customer.name if customer else "A customer"
+    plate = vehicle.license_plate if vehicle else "a vehicle"
+    for admin in db.find(User, {"role": "admin"}):
+        notes.append(
+            create_notification(
+                db,
+                user_id=admin.id,
+                booking_id=booking.id,
+                ntype="status_update",
+                title="Booking deleted",
+                message=f"{customer_name} deleted the {services} booking for {plate} on {when}.",
+            )
+        )
+    return notes
+
+
 async def notify_status_change(db: Store, booking: Booking) -> Notification:
     label = STATUS_LABELS.get(booking.status, booking.status)
     note = create_notification(
