@@ -5,7 +5,15 @@ import api from "../api/client";
 import CarCard from "../components/CarCard";
 import SearchSelect from "../components/SearchSelect";
 import { VEHICLE_MAKES, modelsForMake } from "../data/vehicleCatalog";
-import { missingFieldMessage } from "../utils/forms";
+import { apiErrorMessage, localISODate } from "../utils/booking";
+import {
+  MIN_VEHICLE_YEAR,
+  PLATE_MAX_LENGTH,
+  canonicalSriLankanPlate,
+  currentVehicleYear,
+  missingFieldMessage,
+  vehicleFormError,
+} from "../utils/forms";
 
 const emptyForm = {
   make: "",
@@ -51,21 +59,15 @@ export default function MyGarage() {
   const save = async (event) => {
     event.preventDefault();
     setError("");
-    const missing = missingFieldMessage([
-      { label: "make", value: form.make },
-      { label: "model", value: form.model },
-      { label: "license plate", value: form.license_plate },
-      { label: "year", value: form.year },
-      { label: "current mileage", value: form.current_mileage_km },
-      { label: "driving habit", value: form.driving_habit },
-    ]);
-    if (missing) {
-      setError(missing);
+    const problem = vehicleFormError(form);
+    if (problem) {
+      setError(problem);
       return;
     }
     const payload = {
       ...form,
       year: Number(form.year),
+      license_plate: canonicalSriLankanPlate(form.license_plate),
       current_mileage_km: Number(form.current_mileage_km),
       last_service_mileage_km: form.last_service_mileage_km === "" ? null : Number(form.last_service_mileage_km),
       last_service_date: form.last_service_date || null,
@@ -81,7 +83,7 @@ export default function MyGarage() {
       setEditing(null);
       await load();
     } catch (err) {
-      setError(err.response?.data?.detail || "Could not save vehicle");
+      setError(apiErrorMessage(err, "Could not save vehicle"));
     }
   };
 
@@ -93,6 +95,10 @@ export default function MyGarage() {
       setMileageError(missing);
       return;
     }
+    if (!/^\d+$/.test(String(mileage).trim())) {
+      setMileageError("Current mileage must be a whole number of kilometres, 0 or more.");
+      return;
+    }
     try {
       await api.patch(`/vehicles/${mileageVehicle.id}/mileage`, {
         current_mileage_km: Number(mileage),
@@ -100,7 +106,7 @@ export default function MyGarage() {
       setMileageVehicle(null);
       await load();
     } catch (err) {
-      setMileageError(err.response?.data?.detail || "Could not update mileage");
+      setMileageError(apiErrorMessage(err, "Could not update mileage"));
     }
   };
 
@@ -137,18 +143,20 @@ export default function MyGarage() {
           onChange={(model) => setForm((current) => ({ ...current, model }))}
         />
         <input
-          className="input"
-          placeholder="License plate"
+          className="input uppercase"
+          placeholder="License plate (e.g. WP CAB-1234)"
           value={form.license_plate}
-          onChange={(e) => setForm({ ...form, license_plate: e.target.value })}
+          maxLength={PLATE_MAX_LENGTH}
+          onChange={(e) => setForm({ ...form, license_plate: e.target.value.toUpperCase() })}
           required
         />
         <input
           className="input"
           type="number"
-          min="1980"
-          max="2100"
-          placeholder="Year (e.g. 2020)"
+          min={MIN_VEHICLE_YEAR}
+          max={currentVehicleYear()}
+          step="1"
+          placeholder={`Year (e.g. ${currentVehicleYear()})`}
           value={form.year}
           onChange={(e) => setForm({ ...form, year: e.target.value })}
           required
@@ -177,6 +185,7 @@ export default function MyGarage() {
           <input
             className="input mt-1"
             type="date"
+            max={localISODate()}
             value={form.last_service_date}
             onChange={(e) => setForm({ ...form, last_service_date: e.target.value })}
           />
@@ -184,6 +193,8 @@ export default function MyGarage() {
         <input
           className="input"
           type="number"
+          min="0"
+          step="1"
           placeholder="Last service km"
           value={form.last_service_mileage_km}
           onChange={(e) => setForm({ ...form, last_service_mileage_km: e.target.value })}
@@ -222,7 +233,7 @@ export default function MyGarage() {
                 await api.delete(`/vehicles/${item.id}`);
                 await load();
               } catch (err) {
-                setError(err.response?.data?.detail || "Could not delete vehicle");
+                setError(apiErrorMessage(err, "Could not delete vehicle"));
               }
             }}
           />
