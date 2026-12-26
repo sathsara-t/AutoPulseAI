@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 
 class ORMModel(BaseModel):
@@ -22,7 +22,15 @@ class RegisterRequest(BaseModel):
     name: str = Field(min_length=2, max_length=120)
     email: EmailStr
     password: str = Field(min_length=6, max_length=72)
-    phone: str | None = None
+    phone: str
+
+    @field_validator("phone")
+    @classmethod
+    def phone_must_be_ten_digits(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned.isascii() or not cleaned.isdigit() or len(cleaned) != 10:
+            raise ValueError("Phone number must be exactly 10 digits")
+        return cleaned
 
 
 class LoginRequest(BaseModel):

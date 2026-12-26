@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { X } from "lucide-react";
 import api from "../api/client";
 import ServiceMap from "../components/ServiceMap";
@@ -10,6 +10,8 @@ const COLOMBO = { lat: 6.9271, lng: 79.8612 };
 
 export default function BookService() {
   const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const editId = params.get("edit");
   const [origin, setOrigin] = useState(COLOMBO);
   const [locationNote, setLocationNote] = useState("Using Colombo City Center until location is available.");
   const [centers, setCenters] = useState([]);
@@ -29,6 +31,7 @@ export default function BookService() {
   const [ready, setReady] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [confirmed, setConfirmed] = useState(null);
+  const [editing, setEditing] = useState(null);
 
   const selectedCenter = useMemo(
     () => centers.find((center) => String(center.id) === String(form.center_id)),
@@ -48,6 +51,7 @@ export default function BookService() {
     setCenters(data);
     if (data[0]) {
       setForm((current) => {
+        if (editId && !selectNearest) return current;
         if (selectNearest || !current.center_id) {
           return { ...current, center_id: String(data[0].id), time_slot: "" };
         }
@@ -88,6 +92,30 @@ export default function BookService() {
       })
       .catch(() => setLoadError("Could not load vehicles or service packages."))
       .finally(() => setReady(true));
+    if (editId) {
+      loadNearby(COLOMBO, false);
+      api
+        .get(`/bookings/${editId}`)
+        .then(({ data }) => {
+          if (data.status !== "booked") {
+            setError("This booking can no longer be edited.");
+            return;
+          }
+          setEditing(data);
+          setForm({
+            vehicle_id: String(data.vehicle_id),
+            package_ids: (data.package_ids?.length ? data.package_ids : [data.package_id])
+              .filter(Boolean)
+              .map(String),
+            center_id: String(data.center_id),
+            scheduled_date: data.scheduled_date,
+            time_slot: data.time_slot,
+            notes: data.notes || "",
+          });
+        })
+        .catch((err) => setError(apiErrorMessage(err, "Could not load this booking")));
+      return;
+    }
     useBrowserLocation();
     loadNearby(COLOMBO, true);
   }, []);
@@ -110,7 +138,11 @@ export default function BookService() {
     if (!form.center_id || !form.scheduled_date) return;
     api
       .get("/bookings/available-slots", {
-        params: { center_id: form.center_id, date: form.scheduled_date },
+        params: {
+          center_id: form.center_id,
+          date: form.scheduled_date,
+          ...(editId ? { exclude_booking_id: editId } : {}),
+        },
       })
       .then(({ data }) => {
         setSlots(data);
@@ -120,7 +152,7 @@ export default function BookService() {
         }));
       })
       .catch(() => setSlots([]));
-  }, [form.center_id, form.scheduled_date]);
+  }, [form.center_id, form.scheduled_date, editId]);
 
   const togglePackage = (packageId) => {
     const id = String(packageId);
@@ -148,18 +180,26 @@ export default function BookService() {
     }
     setSubmitting(true);
     try {
-      const { data } = await api.post("/bookings", {
+      const payload = {
         vehicle_id: Number(form.vehicle_id),
         package_ids: form.package_ids.map(Number),
         center_id: Number(form.center_id),
         scheduled_date: form.scheduled_date,
         time_slot: form.time_slot,
         notes: form.notes,
-      });
+      };
+      const { data } = editId ? await api.put(`/bookings/${editId}`, payload) : await api.post("/bookings", payload);
       setConfirmed(data);
-      setForm((current) => ({ ...current, time_slot: "", notes: "", package_ids: [] }));
+      if (editId) setEditing(data);
+      if (!editId) {
+        setForm((current) => ({ ...current, time_slot: "", notes: "", package_ids: [] }));
+      }
       const slotRes = await api.get("/bookings/available-slots", {
-        params: { center_id: form.center_id, date: form.scheduled_date },
+        params: {
+          center_id: form.center_id,
+          date: form.scheduled_date,
+          ...(editId ? { exclude_booking_id: editId } : {}),
+        },
       });
       setSlots(slotRes.data);
     } catch (err) {
@@ -172,8 +212,10 @@ export default function BookService() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-xs uppercase tracking-[0.22em] text-amber">Book service</p>
-        <h1 className="font-display text-4xl text-fg">Nearby centers and live slots</h1>
+        <p className="text-xs uppercase tracking-[0.22em] text-amber">{editId ? "Edit booking" : "Book service"}</p>
+        <h1 className="font-display text-4xl text-fg">
+          {editId ? "Update your booking" : "Nearby centers and live slots"}
+        </h1>
       </div>
 
       {confirmed && (
@@ -196,12 +238,16 @@ export default function BookService() {
             >
               <X size={18} />
             </button>
-            <p className="text-xs uppercase tracking-[0.22em] text-live">Booking confirmed</p>
+            <p className="text-xs uppercase tracking-[0.22em] text-live">
+              {editId ? "Booking updated" : "Booking confirmed"}
+            </p>
             <h2 id="booking-confirmed-title" className="mt-2 font-display text-3xl text-fg">
-              Your service is booked
+              {editId ? "Your changes are saved" : "Your service is booked"}
             </h2>
             <p className="mt-2 text-sm text-mist">
-              Booking #{confirmed.id} is confirmed. A summary is saved on your dashboard.
+              {editId
+                ? `Booking #${confirmed.id} has been updated.`
+                : `Booking #${confirmed.id} is confirmed. A summary is saved on your dashboard.`}
             </p>
             <dl className="mt-4 grid gap-3 text-sm md:grid-cols-2">
               <div>
@@ -233,7 +279,24 @@ export default function BookService() {
               <Link className="btn-primary" to="/dashboard">
                 View booking summary
               </Link>
-              <button className="btn-ghost" type="button" onClick={() => setConfirmed(null)}>
+              <button
+                className="btn-ghost"
+                type="button"
+                onClick={() => {
+                  setConfirmed(null);
+                  setEditing(null);
+                  setError("");
+                  setForm({
+                    vehicle_id: vehicles[0] ? String(vehicles[0].id) : "",
+                    package_ids: [],
+                    center_id: "",
+                    scheduled_date: localISODate(),
+                    time_slot: "",
+                    notes: "",
+                  });
+                  if (editId) navigate("/book");
+                }}
+              >
                 Book another service
               </button>
             </div>
@@ -406,8 +469,8 @@ export default function BookService() {
           </div>
         )}
         {error && <p className="text-sm text-rose-600 md:col-span-2">{error}</p>}
-        <button className="btn-primary md:col-span-2" type="submit" disabled={submitting}>
-          {submitting ? "Confirming..." : "Confirm booking"}
+        <button className="btn-primary md:col-span-2" type="submit" disabled={submitting || (Boolean(editId) && !editing)}>
+          {submitting ? "Saving..." : editId ? "Save changes" : "Confirm booking"}
         </button>
       </form>
     </div>
