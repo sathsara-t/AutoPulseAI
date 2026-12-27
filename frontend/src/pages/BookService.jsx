@@ -22,6 +22,8 @@ export default function BookService() {
   const [packages, setPackages] = useState([]);
   const [slots, setSlots] = useState([]);
   const [slotsLoading, setSlotsLoading] = useState(false);
+  const [slotsError, setSlotsError] = useState("");
+  const [centersError, setCentersError] = useState("");
   const [existingBookings, setExistingBookings] = useState([]);
   const [form, setForm] = useState({
     vehicle_id: params.get("vehicle") || "",
@@ -97,16 +99,22 @@ export default function BookService() {
     return data;
   };
   const loadNearby = async (coords, selectNearest = false) => {
-    const { data } = await api.get("/centers/nearby", { params: { lat: coords.lat, lng: coords.lng } });
-    setCenters(data);
-    if (data[0]) {
-      setForm((current) => {
-        if (editId && !selectNearest) return current;
-        if (selectNearest || !current.center_id) {
-          return { ...current, center_id: String(data[0].id), time_slot: "" };
-        }
-        return current;
-      });
+    try {
+      const { data } = await api.get("/centers/nearby", { params: { lat: coords.lat, lng: coords.lng } });
+      setCenters(data);
+      setCentersError("");
+      if (data[0]) {
+        setForm((current) => {
+          if (editId && !selectNearest) return current;
+          if (selectNearest || !current.center_id) {
+            return { ...current, center_id: String(data[0].id), time_slot: "" };
+          }
+          return current;
+        });
+      }
+    } catch {
+      setCenters([]);
+      setCentersError("Could not load service centers. Please check the server connection and try again.");
     }
   };
 
@@ -189,6 +197,7 @@ export default function BookService() {
     if (!form.center_id || !form.scheduled_date) return undefined;
     let active = true;
     setSlotsLoading(true);
+    setSlotsError("");
     setSlots([]);
     api
       .get("/bookings/available-slots", {
@@ -213,6 +222,7 @@ export default function BookService() {
       .catch(() => {
         if (!active) return;
         setSlots([]);
+        setSlotsError("Could not load time slots. Please try again.");
       })
       .finally(() => {
         if (active) setSlotsLoading(false);
@@ -413,6 +423,7 @@ export default function BookService() {
         }}
       />
 
+      {centersError && <p className="text-sm text-rose-600" role="alert">{centersError}</p>}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {centers.map((center) => (
           <button
@@ -497,11 +508,13 @@ export default function BookService() {
             <option value="">
               {slotsLoading
                 ? "Loading slots..."
-                : !slots.length
-                  ? "No future slots for this date"
-                  : allSlotsFull
-                    ? "All time slots are full for this date"
-                    : "Select a time slot"}
+                : slotsError
+                  ? "Could not load slots"
+                  : !slots.length
+                    ? "No future slots for this date"
+                    : allSlotsFull
+                      ? "All time slots are full for this date"
+                      : "Select a time slot"}
             </option>
             {slots.map((slot) => {
               const full = !slot.available || slot.remaining_capacity <= 0;
@@ -514,6 +527,7 @@ export default function BookService() {
               );
             })}
           </select>
+          {slotsError && <p className="mt-1 text-xs text-rose-600" role="alert">{slotsError}</p>}
           {!slotsLoading && allSlotsFull && (
             <p className="mt-1 text-xs text-rose-600" role="alert">
               All time slots are full for this date. Please choose another date or service center.

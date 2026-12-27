@@ -73,8 +73,14 @@ def has_duplicate_booking(
     )
 
 
-def remaining_capacity(db: Store, center: ServiceCenter, scheduled_date: date, time_slot: str) -> int:
-    used = active_booking_count(db, center.id, scheduled_date, time_slot)
+def remaining_capacity(
+    db: Store,
+    center: ServiceCenter,
+    scheduled_date: date,
+    time_slot: str,
+    exclude_booking_id: int | None = None,
+) -> int:
+    used = active_booking_count(db, center.id, scheduled_date, time_slot, exclude_booking_id)
     return max(0, center.max_slots_per_hour - used)
 
 
