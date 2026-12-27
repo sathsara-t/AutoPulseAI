@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { X } from "lucide-react";
 import api from "../api/client";
@@ -29,14 +29,20 @@ const emptyForm = {
 
 export default function MyGarage() {
   const navigate = useNavigate();
+  const formRef = useRef(null);
   const [vehicles, setVehicles] = useState([]);
   const [form, setForm] = useState(emptyForm);
   const [editing, setEditing] = useState(null);
   const [mileageVehicle, setMileageVehicle] = useState(null);
   const [mileage, setMileage] = useState("");
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [saving, setSaving] = useState(false);
   const [mileageError, setMileageError] = useState("");
   const [addedVehicle, setAddedVehicle] = useState(null);
+  const [deleteVehicle, setDeleteVehicle] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
   const load = async () => {
     const { data } = await api.get("/vehicles");
@@ -56,9 +62,58 @@ export default function MyGarage() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [addedVehicle]);
 
+  useEffect(() => {
+    if (!deleteVehicle) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key === "Escape" && !deleting) {
+        setDeleteVehicle(null);
+        setDeleteError("");
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [deleteVehicle, deleting]);
+
+  const cancelEdit = () => {
+    setEditing(null);
+    setForm(emptyForm);
+    setError("");
+  };
+
+  const closeDeleteModal = () => {
+    if (deleting) return;
+    setDeleteVehicle(null);
+    setDeleteError("");
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteVehicle || deleting) return;
+    setDeleteError("");
+    setDeleting(true);
+    const target = deleteVehicle;
+    try {
+      await api.delete(`/vehicles/${target.id}`);
+      setVehicles((current) => current.filter((item) => item.id !== target.id));
+      if (editing?.id === target.id) {
+        setEditing(null);
+        setForm(emptyForm);
+      }
+      setDeleteVehicle(null);
+      setError("");
+      setSuccess(`Deleted ${target.make} ${target.model} (${target.license_plate}).`);
+      load().catch(() => {});
+    } catch (err) {
+      setDeleteError(apiErrorMessage(err, "Could not delete vehicle"));
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const save = async (event) => {
     event.preventDefault();
+    if (saving) return;
     setError("");
+    setSuccess("");
     const problem = vehicleFormError(form);
     if (problem) {
       setError(problem);
@@ -72,18 +127,25 @@ export default function MyGarage() {
       last_service_mileage_km: form.last_service_mileage_km === "" ? null : Number(form.last_service_mileage_km),
       last_service_date: form.last_service_date || null,
     };
+    setSaving(true);
     try {
       if (editing) {
-        await api.put(`/vehicles/${editing.id}`, payload);
+        const { data } = await api.put(`/vehicles/${editing.id}`, payload);
+        setVehicles((current) => current.map((item) => (item.id === data.id ? data : item)));
+        setForm(emptyForm);
+        setEditing(null);
+        setSuccess(`Vehicle updated successfully (${data.make} ${data.model} · ${data.license_plate}).`);
       } else {
         const { data } = await api.post("/vehicles", payload);
         setAddedVehicle(data);
+        setForm(emptyForm);
+        setEditing(null);
       }
-      setForm(emptyForm);
-      setEditing(null);
-      await load();
+      load().catch(() => {});
     } catch (err) {
-      setError(apiErrorMessage(err, "Could not save vehicle"));
+      setError(apiErrorMessage(err, editing ? "Could not update vehicle" : "Could not save vehicle"));
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -116,9 +178,36 @@ export default function MyGarage() {
         <p className="text-xs uppercase tracking-[0.22em] text-amber">My Vehicles</p>
         <h1 className="font-display text-4xl text-fg">Manage your vehicles</h1>
       </div>
-      {error && <p className="text-sm text-rose-600">{error}</p>}
+      {error && (
+        <p className="text-sm text-rose-600" role="alert">
+          {error}
+        </p>
+      )}
+      {success && (
+        <p className="text-sm text-emerald-600 dark:text-emerald-400" role="status">
+          {success}
+        </p>
+      )}
 
-      <form className="card grid gap-3 p-5 md:grid-cols-3" onSubmit={save} noValidate>
+      <form
+        ref={formRef}
+        className={`card grid scroll-mt-40 gap-3 p-5 md:scroll-mt-24 md:grid-cols-3 ${editing ? "border-amber" : ""}`}
+        onSubmit={save}
+        noValidate
+      >
+        {editing && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3 md:col-span-3">
+            <div>
+              <p className="text-xs uppercase tracking-[0.2em] text-amber">Editing vehicle</p>
+              <p className="text-sm font-medium text-fg">
+                {editing.make} {editing.model} · {editing.license_plate}
+              </p>
+            </div>
+            <button type="button" className="btn-ghost" onClick={cancelEdit} disabled={saving}>
+              Cancel
+            </button>
+          </div>
+        )}
         <SearchSelect
           placeholder="Make (e.g. Toyota)"
           value={form.make}
@@ -205,7 +294,9 @@ export default function MyGarage() {
           value={form.service_history_notes}
           onChange={(e) => setForm({ ...form, service_history_notes: e.target.value })}
         />
-        <button className="btn-primary md:col-span-3">{editing ? "Save changes" : "Add vehicle"}</button>
+        <button className="btn-primary md:col-span-3" disabled={saving}>
+          {saving ? "Saving..." : editing ? "Save changes" : "Add vehicle"}
+        </button>
       </form>
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -220,25 +311,76 @@ export default function MyGarage() {
               setMileageError("");
             }}
             onEdit={(item) => {
+              setError("");
+              setSuccess("");
               setEditing(item);
               setForm({
-                ...item,
+                make: item.make || "",
+                model: item.model || "",
+                year: item.year ?? "",
+                license_plate: item.license_plate || "",
+                current_mileage_km: item.current_mileage_km ?? "",
+                driving_habit: item.driving_habit || "mixed",
                 last_service_date: item.last_service_date || "",
                 last_service_mileage_km: item.last_service_mileage_km ?? "",
                 service_history_notes: item.service_history_notes || "",
               });
+              requestAnimationFrame(() => {
+                formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+              });
             }}
-            onDelete={async (item) => {
-              try {
-                await api.delete(`/vehicles/${item.id}`);
-                await load();
-              } catch (err) {
-                setError(apiErrorMessage(err, "Could not delete vehicle"));
-              }
+            onDelete={(item) => {
+              setDeleteError("");
+              setDeleteVehicle(item);
             }}
           />
         ))}
       </div>
+
+      {deleteVehicle && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-carbon/50 p-4"
+          onClick={closeDeleteModal}
+        >
+          <section
+            className="card relative w-full max-w-md bg-panel p-6"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-vehicle-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <p className="text-xs uppercase tracking-[0.22em] text-rose-600">Confirm delete</p>
+            <h2 id="delete-vehicle-title" className="mt-2 font-display text-3xl text-fg">
+              Delete vehicle?
+            </h2>
+            <p className="mt-2 text-sm text-mist">
+              Are you sure you want to delete{" "}
+              <span className="font-medium text-fg">
+                {deleteVehicle.make} {deleteVehicle.model} · {deleteVehicle.license_plate}
+              </span>
+              ? This action cannot be undone.
+            </p>
+            {deleteError && (
+              <p className="mt-3 text-sm text-rose-600" role="alert">
+                {deleteError}
+              </p>
+            )}
+            <div className="mt-5 flex flex-wrap justify-end gap-2">
+              <button className="btn-ghost" type="button" onClick={closeDeleteModal} disabled={deleting}>
+                Cancel
+              </button>
+              <button
+                className="btn bg-rose-600 text-white hover:bg-rose-700"
+                type="button"
+                onClick={confirmDelete}
+                disabled={deleting}
+              >
+                {deleting ? "Deleting..." : "Delete"}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
 
       {addedVehicle && (
         <div

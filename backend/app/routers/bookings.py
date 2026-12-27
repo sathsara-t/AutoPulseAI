@@ -7,12 +7,18 @@ from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.auth import get_current_user
-from app.database import Store, get_db
+from app.database import DuplicateKeyError, Store, get_db
 from app.models import Booking, ServiceCenter, ServicePackage, User, Vehicle
 from app.schemas import BookingCreate, BookingOut, PackageOut, SlotOut
 from app.services.clock import today_colombo
 from app.services.notification_service import booking_notification_details, notify_booking_created, push_notification
-from app.services.slot_service import list_slots, normalize_slot, remaining_capacity, slot_is_in_future
+from app.services.slot_service import (
+    has_duplicate_booking,
+    list_slots,
+    normalize_slot,
+    remaining_capacity,
+    slot_is_in_future,
+)
 
 router = APIRouter(prefix="/api/bookings", tags=["bookings"])
 _booking_lock = Lock()
@@ -110,9 +116,18 @@ async def create_booking(
     total_price = float(sum(package.base_price for package in selected))
 
     with _booking_lock:
+        if has_duplicate_booking(db, vehicle.id, center.id, payload.scheduled_date, time_slot):
+            raise HTTPException(
+                status_code=409,
+                detail="This vehicle already has a booking at this service center for the selected date and time slot.",
+            )
+
         remaining = remaining_capacity(db, center, payload.scheduled_date, time_slot)
         if remaining <= 0:
-            raise HTTPException(status_code=409, detail="Selected time slot is fully booked")
+            raise HTTPException(
+                status_code=409,
+                detail="Selected time slot is fully booked. Please choose another time slot.",
+            )
 
         booking = Booking(
             user_id=vehicle.user_id,
@@ -126,8 +141,15 @@ async def create_booking(
             total_price=total_price,
             notes=payload.notes,
         )
-        db.insert(booking)
-        notes = await notify_booking_created(db, booking)
+        try:
+            db.insert(booking)
+        except DuplicateKeyError as exc:
+            raise HTTPException(
+                status_code=409,
+                detail="This vehicle already has a booking at this service center for the selected date and time slot.",
+            ) from exc
+
+    notes = await notify_booking_created(db, booking)
 
     for note in notes:
         recipient = db.get(User, note.user_id)

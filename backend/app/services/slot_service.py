@@ -45,6 +45,28 @@ def active_booking_count(db: Store, center_id: int, scheduled_date: date, time_s
     )
 
 
+def has_duplicate_booking(
+    db: Store,
+    vehicle_id: int,
+    center_id: int,
+    scheduled_date: date,
+    time_slot: str,
+) -> bool:
+    return (
+        db.count(
+            Booking,
+            {
+                "vehicle_id": vehicle_id,
+                "center_id": center_id,
+                "scheduled_date": scheduled_date.isoformat(),
+                "time_slot": time_slot,
+                "status": {"$in": list(ACTIVE_STATUSES)},
+            },
+        )
+        > 0
+    )
+
+
 def remaining_capacity(db: Store, center: ServiceCenter, scheduled_date: date, time_slot: str) -> int:
     used = active_booking_count(db, center.id, scheduled_date, time_slot)
     return max(0, center.max_slots_per_hour - used)

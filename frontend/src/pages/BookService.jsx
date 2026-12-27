@@ -7,6 +7,9 @@ import { apiErrorMessage, bookingServiceNames, localISODate } from "../utils/boo
 import { missingFieldMessage } from "../utils/forms";
 
 const COLOMBO = { lat: 6.9271, lng: 79.8612 };
+const DUPLICATE_BOOKING_ERROR =
+  "This vehicle already has a booking at this service center for the selected date and time slot.";
+const FULL_SLOT_ERROR = "Selected time slot is fully booked. Please choose another time slot.";
 
 export default function BookService() {
   const [params] = useSearchParams();
@@ -16,6 +19,8 @@ export default function BookService() {
   const [vehicles, setVehicles] = useState([]);
   const [packages, setPackages] = useState([]);
   const [slots, setSlots] = useState([]);
+  const [slotsLoading, setSlotsLoading] = useState(false);
+  const [existingBookings, setExistingBookings] = useState([]);
   const [form, setForm] = useState({
     vehicle_id: params.get("vehicle") || "",
     package_ids: params.get("package") ? [String(params.get("package"))] : [],
@@ -42,7 +47,52 @@ export default function BookService() {
     () => packages.filter((pkg) => form.package_ids.includes(String(pkg.id))),
     [packages, form.package_ids]
   );
+  const selectedSlot = useMemo(
+    () => slots.find((slot) => slot.time_slot === form.time_slot),
+    [slots, form.time_slot]
+  );
+  const allSlotsFull = useMemo(
+    () => slots.length > 0 && slots.every((slot) => !slot.available || slot.remaining_capacity <= 0),
+    [slots]
+  );
+  const isSlotFull = Boolean(
+    form.time_slot && selectedSlot && (!selectedSlot.available || selectedSlot.remaining_capacity <= 0)
+  );
+  const duplicateSlotSet = useMemo(() => {
+    const booked = new Set();
+    if (!form.vehicle_id || !form.center_id || !form.scheduled_date) return booked;
+    for (const booking of existingBookings) {
+      if (
+        booking.status !== "cancelled" &&
+        String(booking.vehicle_id) === String(form.vehicle_id) &&
+        String(booking.center_id) === String(form.center_id) &&
+        booking.scheduled_date === form.scheduled_date
+      ) {
+        booked.add(booking.time_slot);
+      }
+    }
+    return booked;
+  }, [existingBookings, form.vehicle_id, form.center_id, form.scheduled_date]);
+  const isDuplicateBooking = Boolean(form.time_slot && duplicateSlotSet.has(form.time_slot));
   const totalPrice = selectedPackages.reduce((sum, pkg) => sum + Number(pkg.base_price || 0), 0);
+
+  const refreshBookings = async () => {
+    try {
+      const { data } = await api.get("/bookings");
+      setExistingBookings(data);
+    } catch {
+      // Keep backend validation as authoritative fallback if bookings cannot be loaded.
+    }
+  };
+
+  const refreshSlots = async (centerId, scheduledDate) => {
+    if (!centerId || !scheduledDate) return [];
+    const { data } = await api.get("/bookings/available-slots", {
+      params: { center_id: centerId, date: scheduledDate },
+    });
+    setSlots(data);
+    return data;
+  };
   const loadNearby = async (coords, selectNearest = false) => {
     const { data } = await api.get("/centers/nearby", { params: { lat: coords.lat, lng: coords.lng } });
     setCenters(data);
@@ -90,6 +140,7 @@ export default function BookService() {
       .finally(() => setReady(true));
     useBrowserLocation();
     loadNearby(COLOMBO, true);
+    refreshBookings();
   }, []);
 
   useEffect(() => {
@@ -107,19 +158,36 @@ export default function BookService() {
   }, [confirmed]);
 
   useEffect(() => {
-    if (!form.center_id || !form.scheduled_date) return;
+    if (!form.center_id || !form.scheduled_date) return undefined;
+    let active = true;
+    setSlotsLoading(true);
+    setSlots([]);
     api
       .get("/bookings/available-slots", {
         params: { center_id: form.center_id, date: form.scheduled_date },
       })
       .then(({ data }) => {
+        if (!active) return;
         setSlots(data);
         setForm((current) => ({
           ...current,
-          time_slot: data.some((slot) => slot.time_slot === current.time_slot && slot.available) ? current.time_slot : "",
+          time_slot: data.some(
+            (slot) => slot.time_slot === current.time_slot && slot.available && slot.remaining_capacity > 0
+          )
+            ? current.time_slot
+            : "",
         }));
       })
-      .catch(() => setSlots([]));
+      .catch(() => {
+        if (!active) return;
+        setSlots([]);
+      })
+      .finally(() => {
+        if (active) setSlotsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [form.center_id, form.scheduled_date]);
 
   const togglePackage = (packageId) => {
@@ -146,6 +214,18 @@ export default function BookService() {
       setError(missing);
       return;
     }
+    if (slotsLoading) {
+      setError("Please wait while available time slots finish loading.");
+      return;
+    }
+    if (isDuplicateBooking) {
+      setError(DUPLICATE_BOOKING_ERROR);
+      return;
+    }
+    if (!selectedSlot || !selectedSlot.available || selectedSlot.remaining_capacity <= 0) {
+      setError(FULL_SLOT_ERROR);
+      return;
+    }
     setSubmitting(true);
     try {
       const { data } = await api.post("/bookings", {
@@ -158,12 +238,20 @@ export default function BookService() {
       });
       setConfirmed(data);
       setForm((current) => ({ ...current, time_slot: "", notes: "", package_ids: [] }));
-      const slotRes = await api.get("/bookings/available-slots", {
-        params: { center_id: form.center_id, date: form.scheduled_date },
-      });
-      setSlots(slotRes.data);
+      await Promise.allSettled([
+        refreshSlots(form.center_id, form.scheduled_date),
+        refreshBookings(),
+        loadNearby(origin),
+      ]);
     } catch (err) {
       setError(apiErrorMessage(err, "Booking failed"));
+      if (err?.response?.status === 409) {
+        Promise.allSettled([
+          refreshSlots(form.center_id, form.scheduled_date),
+          refreshBookings(),
+          loadNearby(origin),
+        ]);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -263,7 +351,10 @@ export default function BookService() {
         origin={origin}
         centers={centers}
         selectedId={Number(form.center_id)}
-        onSelect={(center) => setForm({ ...form, center_id: String(center.id), time_slot: "" })}
+        onSelect={(center) => {
+          setError("");
+          setForm({ ...form, center_id: String(center.id), time_slot: "" });
+        }}
       />
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -272,7 +363,10 @@ export default function BookService() {
             key={center.id}
             type="button"
             className={`card p-4 text-left ${String(center.id) === String(form.center_id) ? "border-amber" : ""}`}
-            onClick={() => setForm({ ...form, center_id: String(center.id), time_slot: "" })}
+            onClick={() => {
+              setError("");
+              setForm({ ...form, center_id: String(center.id), time_slot: "" });
+            }}
           >
             <p className="font-semibold">{center.name}</p>
             <p className="text-sm text-mist">{center.address}</p>
@@ -301,7 +395,10 @@ export default function BookService() {
           <select
             className="input mt-1"
             value={form.vehicle_id}
-            onChange={(e) => setForm({ ...form, vehicle_id: e.target.value })}
+            onChange={(e) => {
+              setError("");
+              setForm({ ...form, vehicle_id: e.target.value });
+            }}
             disabled={!ready || vehicles.length === 0}
             required
           >
@@ -322,7 +419,10 @@ export default function BookService() {
             type="date"
             min={localISODate()}
             value={form.scheduled_date}
-            onChange={(e) => setForm({ ...form, scheduled_date: e.target.value, time_slot: "" })}
+            onChange={(e) => {
+              setError("");
+              setForm({ ...form, scheduled_date: e.target.value, time_slot: "" });
+            }}
             required
           />
         </label>
@@ -331,16 +431,48 @@ export default function BookService() {
           <select
             className="input mt-1"
             value={form.time_slot}
-            onChange={(e) => setForm({ ...form, time_slot: e.target.value })}
+            onChange={(e) => {
+              setError("");
+              setForm({ ...form, time_slot: e.target.value });
+            }}
+            disabled={slotsLoading}
             required
           >
-            <option value="">{slots.length ? "Select a time slot" : "No future slots for this date"}</option>
-            {slots.map((slot) => (
-              <option key={slot.time_slot} value={slot.time_slot} disabled={!slot.available}>
-                {slot.time_slot} · {slot.remaining_capacity} left
-              </option>
-            ))}
+            <option value="">
+              {slotsLoading
+                ? "Loading slots..."
+                : !slots.length
+                  ? "No future slots for this date"
+                  : allSlotsFull
+                    ? "All time slots are full for this date"
+                    : "Select a time slot"}
+            </option>
+            {slots.map((slot) => {
+              const full = !slot.available || slot.remaining_capacity <= 0;
+              const alreadyBooked = duplicateSlotSet.has(slot.time_slot);
+              return (
+                <option key={slot.time_slot} value={slot.time_slot} disabled={full}>
+                  {slot.time_slot} · {full ? "Full (0 left)" : `${slot.remaining_capacity} left`}
+                  {alreadyBooked ? " · Already booked" : ""}
+                </option>
+              );
+            })}
           </select>
+          {!slotsLoading && allSlotsFull && (
+            <p className="mt-1 text-xs text-rose-600" role="alert">
+              All time slots are full for this date. Please choose another date or service center.
+            </p>
+          )}
+          {!slotsLoading && !allSlotsFull && isSlotFull && (
+            <p className="mt-1 text-xs text-rose-600" role="alert">
+              {FULL_SLOT_ERROR}
+            </p>
+          )}
+          {!slotsLoading && isDuplicateBooking && (
+            <p className="mt-1 text-xs text-rose-600" role="alert">
+              {DUPLICATE_BOOKING_ERROR}
+            </p>
+          )}
         </label>
         <fieldset className="md:col-span-2">
           <legend className="text-sm">Services</legend>
