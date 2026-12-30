@@ -10,8 +10,10 @@ export default function AdminServiceHistory() {
 
   useEffect(() => {
     apiClient
-      .get(`/bookings`, { params: { user_id: userId } })
-      .then((res) => setHistory(res.data))
+      .get("/admin/bookings")
+      .then((res) =>
+        setHistory(res.data.filter((booking) => String(booking.user_id) === userId))
+      )
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   }, [userId]);

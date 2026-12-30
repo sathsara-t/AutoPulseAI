@@ -39,7 +39,6 @@ export default function App() {
         <Route path="/ai" element={<AIAdvisor />} />
         <Route path="/book" element={<BookService />} />
         <Route path="/history" element={<ServiceHistory />} />
-        <Route path="/admin/user/:userId/history" element={<AdminServiceHistory />} />
       </Route>
       <Route
         element={
@@ -50,6 +49,7 @@ export default function App() {
       >
         <Route path="/admin" element={<AdminDashboard />} />
         <Route path="/admin/directory" element={<AdminDirectory />} />
+        <Route path="/admin/user/:userId/history" element={<AdminServiceHistory />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
