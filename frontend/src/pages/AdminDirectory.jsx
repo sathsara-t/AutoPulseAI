@@ -67,6 +67,12 @@ export default function AdminDirectory() {
                 <div>
                   <p className="font-semibold text-fg">{customer.name}</p>
                   <p className="text-sm text-mist">{customer.email}</p>
+                  <a
+                    href={`/admin/user/${customer.id}/history`}
+                    className="text-amber underline text-xs mt-1 inline-block"
+                  >
+                    View Service History
+                  </a>
                 </div>
                 <p className="text-sm text-mist">{customer.phone || "No phone on file"}</p>
               </div>

@@ -12,6 +12,7 @@ const customerLinks = [
   { to: "/garage", label: "My Vehicles", icon: Car },
   { to: "/ai", label: "AI Advisor", icon: Sparkles },
   { to: "/book", label: "Book Service", icon: Gauge },
+  { to: "/history", label: "Service History", icon: Gauge },
 ];
 
 export default function Layout() {
