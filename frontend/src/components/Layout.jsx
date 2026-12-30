@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import { Car, Gauge, LayoutDashboard, LogOut, Shield, Sparkles, Users } from "lucide-react";
+import { Car, Gauge, History, LayoutDashboard, LogOut, Shield, Sparkles, Users } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useNotifications } from "../context/NotificationContext";
 import Logo from "./Logo";
@@ -12,7 +12,7 @@ const customerLinks = [
   { to: "/garage", label: "My Vehicles", icon: Car },
   { to: "/ai", label: "AI Advisor", icon: Sparkles },
   { to: "/book", label: "Book Service", icon: Gauge },
-  { to: "/history", label: "Service History", icon: Gauge },
+  { to: "/history", label: "Service History", icon: History },
 ];
 
 export default function Layout() {

@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { useAuth } from "../context/AuthContext";
+import { ClipboardList } from "lucide-react";
 import apiClient from "../api/client";
+import ServiceHistoryTable from "../components/ServiceHistoryTable";
 
 export default function ServiceHistory() {
-  const { user } = useAuth();
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -16,39 +16,30 @@ export default function ServiceHistory() {
       .finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <div>Loading service history...</div>;
-  if (error) return <div className="text-red-500">Error: {error}</div>;
+  if (loading) {
+    return <div className="card flex items-center gap-3 p-6 text-mist" role="status">Loading your service history…</div>;
+  }
 
   return (
-    <div className="p-6">
-      <h2 className="text-2xl font-bold mb-4">Service History</h2>
-      {history.length === 0 ? (
-        <div>No service history found.</div>
+    <div className="space-y-6">
+      <div className="flex items-start gap-4">
+        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-amber/15 text-amber-700 dark:text-amber-400">
+          <ClipboardList size={23} aria-hidden="true" />
+        </span>
+        <div>
+          <h1 className="font-display text-3xl text-fg">Service history</h1>
+          <p className="mt-1 text-sm text-mist">Review your bookings, service details, and totals.</p>
+        </div>
+      </div>
+      {error ? (
+        <div className="card border border-rose-300 p-5 text-rose-700 dark:border-rose-500/40 dark:text-rose-300" role="alert">
+          We couldn’t load your service history. Please try again later.
+        </div>
       ) : (
-        <table className="min-w-full border">
-          <thead>
-            <tr>
-              <th className="border px-2 py-1">Date</th>
-              <th className="border px-2 py-1">Vehicle</th>
-              <th className="border px-2 py-1">Service Center</th>
-              <th className="border px-2 py-1">Package(s)</th>
-              <th className="border px-2 py-1">Status</th>
-              <th className="border px-2 py-1">Total</th>
-            </tr>
-          </thead>
-          <tbody>
-            {history.map((b) => (
-              <tr key={b.id}>
-                <td className="border px-2 py-1">{b.scheduled_date}</td>
-                <td className="border px-2 py-1">{b.license_plate || b.vehicle?.license_plate}</td>
-                <td className="border px-2 py-1">{b.center?.name}</td>
-                <td className="border px-2 py-1">{b.packages?.map((p) => p.name).join(", ")}</td>
-                <td className="border px-2 py-1">{b.status}</td>
-                <td className="border px-2 py-1">Rs. {b.total_price}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <ServiceHistoryTable
+          bookings={history}
+          emptyMessage="Your completed and upcoming bookings will appear here."
+        />
       )}
     </div>
   );
