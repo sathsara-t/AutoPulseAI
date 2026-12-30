@@ -3,6 +3,7 @@ import Layout from "./components/Layout";
 import { useAuth } from "./context/AuthContext";
 import AdminDashboard from "./pages/AdminDashboard";
 import AdminDirectory from "./pages/AdminDirectory";
+import AdminServiceHistory from "./pages/AdminServiceHistory";
 import AIAdvisor from "./pages/AIAdvisor";
 import BookService from "./pages/BookService";
 import CustomerDashboard from "./pages/CustomerDashboard";
@@ -10,6 +11,7 @@ import Home from "./pages/Home";
 import Login from "./pages/Login";
 import MyGarage from "./pages/MyGarage";
 import Register from "./pages/Register";
+import ServiceHistory from "./pages/ServiceHistory";
 
 function Guard({ children, adminOnly = false }) {
   const { user } = useAuth();
@@ -36,6 +38,8 @@ export default function App() {
         <Route path="/garage" element={<MyGarage />} />
         <Route path="/ai" element={<AIAdvisor />} />
         <Route path="/book" element={<BookService />} />
+        <Route path="/history" element={<ServiceHistory />} />
+        <Route path="/admin/user/:userId/history" element={<AdminServiceHistory />} />
       </Route>
       <Route
         element={
